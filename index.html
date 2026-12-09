@@ -45,11 +45,14 @@ h1{margin:0;font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em
 
 .bar{margin:18px 0 0;padding:14px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
   display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
+.bar[hidden]{display:none}
 .bar.ok{border-color:var(--ok)}
+.bar.idle{color:var(--muted)}
 .bar.err{border-color:#d2473a}
 .btn{font:600 14px inherit;font-family:inherit;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
   border-radius:12px;padding:9px 14px;cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 
 .tools{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:30px 4px 14px;flex-wrap:wrap}
 .tools h2{margin:0;font-size:18px;font-weight:600}
@@ -71,15 +74,6 @@ input[type=search]{font:400 15px inherit;font-family:inherit;color:var(--ink);ba
 .url{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .copy{align-self:center}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:36px 12px;background:var(--surface);border:1px dashed var(--line);border-radius:20px}
-.excl{margin:18px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 18px}
-.excl summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14px}
-.excl summary span{color:var(--muted);font-weight:400;margin-left:6px}
-.excl .body{padding:0 0 16px;display:grid;gap:10px}
-.excl p{margin:0;color:var(--muted);font-size:13px}
-.excl textarea{width:100%;min-height:96px;resize:vertical;font:400 14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);
-  background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.excl textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.excl .btn{justify-self:start}
 .foot{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
 @media (max-width:720px){
   .hero{grid-template-columns:1fr;padding:24px}
@@ -93,7 +87,7 @@ input[type=search]{font:400 15px inherit;font-family:inherit;color:var(--ink);ba
   <header class="hero">
     <div>
       <h1>Công cụ web-gui</h1>
-      <p class="sub" id="sub">Mọi trang trong thư mục, mở bằng một lần bấm. Quét lần cuối: 01:25:06 19/11/2026.</p>
+      <p class="sub" id="sub">Mọi trang trong thư mục, mở bằng một lần bấm. Quét lần cuối: 23:20:17 9/12/2026.</p>
     </div>
     <button class="scan" id="scan" type="button" aria-label="Quét thư mục">
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
@@ -106,18 +100,8 @@ input[type=search]{font:400 15px inherit;font-family:inherit;color:var(--ink);ba
 
   <div class="bar ok" id="bar" hidden=""></div>
 
-  <details class="excl" id="exclBox" open="">
-    <summary>Loại trừ khi quét<span id="exclCount">(1)</span></summary>
-    <div class="body">
-      <p>Mỗi dòng một tên file. Dùng dấu * để thay nhiều ký tự, ví dụ <code>private-*.html</code>. Không phân biệt hoa thường.</p>
-      <textarea id="exclText" spellcheck="false" placeholder="ten-file-rieng-tu.html
-thu-nghiem-*"></textarea>
-      <button class="btn primary" id="exclApply" type="button">Áp dụng</button>
-    </div>
-  </details>
-
   <div class="tools">
-    <h2>Trang đã quét<span id="count">7</span></h2>
+    <h2>Trang đã quét<span id="count">10</span></h2>
     <input type="search" id="q" placeholder="Tìm theo tên hoặc file" aria-label="Tìm trang">
   </div>
   <ul class="list" id="list"></ul>
@@ -131,11 +115,20 @@ const REPO_API = "https://api.github.com/repos/user7642/web-gui/contents/";
 /* Dữ liệu dưới đây được ghi cứng vào file mỗi lần bấm Scan rồi Lưu. Không sửa tay phần giữa hai dấu mốc. */
 /*DATA_START*/
 let DATA = {
- "scanned": "2026-11-18T18:25:06.753Z",
- "exclude": [
-  "banner-tool.html"
- ],
+ "scanned": "2026-12-09T16:20:17.112Z",
  "pages": [
+  {
+   "file": "banner-tool-ai.html",
+   "title": "Banner Tool AI – ảnh bìa sản phẩm",
+   "hue": 358,
+   "emoji": "🖼️"
+  },
+  {
+   "file": "banner-tool.html",
+   "title": "Banner Studio – ảnh bìa sản phẩm",
+   "hue": 111,
+   "emoji": "🖼️"
+  },
   {
    "file": "font-preview.html",
    "title": "Xem trước font trong máy",
@@ -153,7 +146,8 @@ let DATA = {
    "file": "pdf-to-image.html",
    "title": "PDF sang ảnh",
    "hue": 46,
-   "emoji": "🖼️"
+   "emoji": "🖼️",
+   "img": "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%232563eb%22/%3E%3Cpath%20d=%22M18%2010h20l10%2010v32a4%204%200%200%201-4%204H18a4%204%200%200%201-4-4V14a4%204%200%200%201%204-4z%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M38%2010v10h10z%22%20fill=%22%23bfd3fb%22/%3E%3Crect%20x=%2220%22%20y=%2236%22%20width=%2224%22%20height=%2214%22%20rx=%222%22%20fill=%22%232563eb%22/%3E%3Ccircle%20cx=%2226%22%20cy=%2241%22%20r=%222.2%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M22%2049l6-5%204%203%204-4%206%206z%22%20fill=%22%23fff%22/%3E%3C/svg%3E"
   },
   {
    "file": "print-preview.html",
@@ -181,22 +175,18 @@ let DATA = {
    "title": "Xóa Dòng Trống — Text Tool",
    "hue": 198,
    "emoji": "✂️"
+  },
+  {
+   "file": "variant-copy-panel.html",
+   "title": "Chép nhanh phân loại",
+   "hue": 238,
+   "emoji": "🧩",
+   "img": "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%232563eb%22/%3E%3Crect%20x=%2214%22%20y=%2218%22%20width=%2226%22%20height=%2230%22%20rx=%224%22%20fill=%22%23bfd3fb%22/%3E%3Crect%20x=%2223%22%20y=%2213%22%20width=%2227%22%20height=%2231%22%20rx=%224%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M29%2022h15M29%2029h15M29%2036h9%22%20stroke=%22%232563eb%22%20stroke-width=%223.5%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E"
   }
  ]
 };
 /*DATA_END*/
-DATA.exclude = Array.isArray(DATA.exclude) ? DATA.exclude : [];
 let dirHandle = null;
-
-/* Kiểm tra một file có nằm trong danh sách loại trừ không */
-function isExcluded(name){
-  const n = name.toLowerCase(), bare = n.replace(/\.html?$/, "");
-  return DATA.exclude.some(raw => {
-    const pat = String(raw).trim().toLowerCase(); if (!pat) return false;
-    const re = new RegExp("^" + pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
-    return re.test(n) || re.test(bare);
-  });
-}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -250,18 +240,17 @@ function bar(html, cls){ const b = $("bar"); b.className = "bar " + (cls || "");
 
 function applyScan(pages){
   const old = new Set(DATA.pages.map(p => p.file));
-  pages = pages.filter(p => !isExcluded(p.file));
   pages.sort((a,b) => a.file.localeCompare(b.file));
   pages.forEach(p => p.isNew = !old.has(p.file));
   const gone = [...old].filter(f => !pages.some(p => p.file === f)).length;
-  DATA = { scanned: new Date().toISOString(), exclude: DATA.exclude, pages };
+  DATA = { scanned: new Date().toISOString(), pages };
   render();
   return { pages, added: pages.filter(p => p.isNew).length, gone };
 }
 
 /* Ghi cứng dữ liệu vào mã nguồn của trang */
 function bake(src){
-  const clean = { scanned: DATA.scanned, exclude: DATA.exclude, pages: DATA.pages.map(({isNew, ...p}) => p) };
+  const clean = { scanned: DATA.scanned, pages: DATA.pages.map(({isNew, ...p}) => p) };
   const json = JSON.stringify(clean, null, 1).replace(/</g, "\\u003c");
   return src.replace(/\/\*DATA_START\*\/[\s\S]*?\/\*DATA_END\*\//, () => "/*DATA_START*/\nlet DATA = " + json + ";\n/*DATA_END*/");
 }
@@ -278,6 +267,10 @@ function download(text){
 }
 
 /* Quét trên máy: chọn thư mục web-gui (Chrome, Edge) */
+function showIdleBar(){
+  bar(`<span>Chưa quét. Bấm Scan và chọn thư mục để cập nhật danh sách trang.</span>
+       <button class="btn primary" type="button" disabled>Lưu vào index.html</button>`, "idle");
+}
 function showSaveBar(msg){
   bar(`<span>${msg}</span>
        <button class="btn primary" id="save" type="button">Lưu vào index.html</button>`, "ok");
@@ -293,21 +286,19 @@ function showSaveBar(msg){
 async function scanLocal(){
   dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
   const pages = [];
-  let skipped = 0;
   for await (const [name, h] of dirHandle.entries()){
     if (h.kind !== "file" || !/\.html?$/i.test(name) || name.toLowerCase() === "index.html") continue;
-    if (isExcluded(name)) { skipped++; continue; }
     pages.push(parseMeta(name, await (await h.getFile()).text()));
   }
   const r = applyScan(pages);
-  showSaveBar(`Thấy <b>${r.pages.length}</b> trang (${r.added} mới, ${r.gone} đã mất${skipped ? ", " + skipped + " bị loại trừ" : ""}). Lưu để ghi cứng vào index.html.`);
+  showSaveBar(`Thấy <b>${r.pages.length}</b> trang (${r.added} mới, ${r.gone} đã mất). Lưu để ghi cứng vào index.html.`);
 }
 
 /* Quét trên GitHub Pages: đọc danh sách file từ GitHub API (repo công khai) */
 async function scanHosted(){
   const r = await fetch(REPO_API);
   if (!r.ok) throw new Error("GitHub API trả về mã " + r.status + (r.status === 403 ? " (hết lượt gọi, thử lại sau ít phút)" : ""));
-  const files = (await r.json()).filter(f => f.type === "file" && /\.html?$/i.test(f.name) && f.name.toLowerCase() !== "index.html" && !isExcluded(f.name));
+  const files = (await r.json()).filter(f => f.type === "file" && /\.html?$/i.test(f.name) && f.name.toLowerCase() !== "index.html");
   const pages = await Promise.all(files.map(async f => {
     try { return parseMeta(f.name, await (await fetch("./" + f.name)).text()); } catch(e){ return parseMeta(f.name, ""); }
   }));
@@ -327,27 +318,10 @@ $("scan").addEventListener("click", async () => {
   } finally { btn.disabled = false; btn.classList.remove("busy"); $("scanLabel").textContent = "Scan"; }
 });
 
-/* Bảng loại trừ: chỉ hiện khi mở trên máy, người xem trên GitHub Pages không thấy */
-const isHosted = location.protocol !== "file:" && location.hostname.endsWith("github.io");
-function updateExclCount(){ $("exclCount").textContent = DATA.exclude.length ? "(" + DATA.exclude.length + ")" : ""; }
-if (!isHosted){
-  $("exclBox").hidden = false;
-  $("exclText").value = DATA.exclude.join("\n");
-  updateExclCount();
-  $("exclApply").addEventListener("click", () => {
-    DATA.exclude = $("exclText").value.split("\n").map(x => x.trim()).filter(Boolean);
-    const before = DATA.pages.length;
-    DATA.pages = DATA.pages.filter(p => !isExcluded(p.file));
-    updateExclCount(); render();
-    const removed = before - DATA.pages.length;
-    const msg = `Đã cập nhật danh sách loại trừ${removed ? ", ẩn " + removed + " trang" : ""}. ` +
-      (dirHandle ? "Lưu để ghi vào index.html." : "Bấm Scan, chọn thư mục rồi Lưu để ghi vào index.html.");
-    if (dirHandle) showSaveBar(msg); else bar("<span>" + msg + "</span>", "ok");
-  });
-}
-
 render();
+if (location.protocol === "file:" || !location.hostname.endsWith("github.io")) showIdleBar();
 </script>
+
 
 
 </body></html>

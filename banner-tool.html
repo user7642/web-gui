@@ -466,7 +466,7 @@ document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLower
 function addImageFiles(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
   const id=uid();STORE.set(id,{src:fr.result,nw:im.naturalWidth,nh:im.naturalHeight,name:f.name});
   const it={id,name:f.name.replace(/\.[^.]+$/,''),x:0,y:0,w:100,h:100,lock:true,sh:{on:true,blur:9,off:8,op:55},over:false,hide:false};
-  const first=!S.images.length;fitItem(it,first?1:.45,first?0:S.images.length*24);S.images.push(it);commit();renderAll();select({t:'img',id},true)};im.src=fr.result};fr.readAsDataURL(f)})}
+  const first=!S.images.length;if(first)autoName(f.name);fitItem(it,first?1:.45,first?0:S.images.length*24);S.images.push(it);commit();renderAll();select({t:'img',id},true)};im.src=fr.result};fr.readAsDataURL(f)})}
 function addText(){const t={id:uid(),text:'Tiêu đề',x:500,y:420,size:64,color:'#1e1e1e',font:'rc',bold:true,align:'middle',lh:1.1,hide:false};S.texts.push(t);commit();renderAll();select({t:'txt',id:t.id},true);setTimeout(()=>{const ta=$('#rbody textarea');if(ta){ta.focus();ta.select()}},30)}
 function dupSel(){const it=selItem();if(!it)return;const c=JSON.parse(JSON.stringify(it));c.id=uid();c.x=r(c.x+20,1);c.y=r(c.y+20,1);
   if(sel.t==='img'){const o=STORE.get(it.id);STORE.set(c.id,o);S.images.push(c)}else S.texts.push(c);commit();renderAll();select({t:sel.t,id:c.id})}
@@ -614,6 +614,14 @@ $('#bOrient').onclick=()=>setOrient(S.orient==='land'?'port':'land');
 $('#bSafe').onclick=()=>{S.safe=!S.safe;applySafe()};
 function applySafe(){$('#safe').classList.toggle('on',S.safe);$('#legend').classList.toggle('on',S.safe);$('#bSafe').classList.toggle('on',S.safe)}
 $('#docname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+/* tên tập tin tự đặt = "ab-" + tên ảnh vừa tải lên (chỉ khi bạn chưa tự gõ tên; ảnh dán từ clipboard tên "image.png" thì bỏ qua) */
+const NAME_DEF='banner-ten-san-pham';let lastAuto=NAME_DEF;   // tên còn là mặc định hoặc đúng tên do tool tự đặt lần trước thì mới được đổi theo ảnh mới; tên bạn tự gõ thì giữ
+function autoName(fn){
+  if($('#docname').value!==lastAuto||/^image\.\w+$/i.test(fn))return;
+  let base=fn.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  if(!base)return;
+  if(!/^ab-/.test(base))base='ab-'+base;
+  $('#docname').value=lastAuto=base}
 
 /* ---------- kéo thả tập tin + dán ---------- */
 const cw=$('#canvasWrap');
