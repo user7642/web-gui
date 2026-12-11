@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pkg Manager – Quản lý gói Arch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231793d1'/%3E%3Cpath d='M32 10 14 52l8-3 10-24 10 24 8 3z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--pn:#fff;--tx:#1d2330;--mu:#6b7385;--bd:#dde1e8;--ac:#1793d1;--wn:#d9822b;--er:#d64545}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--pn:#1c2029;--tx:#e6e9ef;--mu:#8a93a6;--bd:#2c3240}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:var(--pn);border-bottom:1px solid var(--bd)}
+header h1{font-size:16px;margin:0 8px 0 0}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:var(--er)}
+main{flex:1;display:grid;grid-template-columns:190px 1fr 290px;min-height:0}
+aside,section{background:var(--pn);overflow:auto;padding:8px}aside{border-right:1px solid var(--bd)}#detail{border-left:1px solid var(--bd)}section{background:transparent}
+ul{list-style:none;margin:0;padding:0}li{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between}li:hover,li.on{background:color-mix(in srgb,var(--ac) 15%,transparent)}li b{color:var(--mu);font-weight:400}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left}tr.r{cursor:pointer}tr.r:hover,tr.sel{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+tr.off td{opacity:.45;text-decoration:line-through}tr.dup td:nth-child(2){color:var(--wn)}
+.chip{font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--bd);margin-right:3px;color:var(--mu)}.aur{color:var(--wn);border-color:var(--wn)}
+label{display:block;margin:8px 0;color:var(--mu);font-size:12px}label input:not([type=checkbox]),label select,label textarea{width:100%;display:block;margin-top:3px;color:var(--tx)}
+label.ck{display:inline-block;margin:2px 8px 2px 0;color:var(--tx)}.mu{color:var(--mu)}.chip.bad{color:var(--er);border-color:var(--er)}.chip.ok{color:#2e9e5b;border-color:#2e9e5b}h4{margin:14px 0 4px}dialog p button{margin:2px}
+footer{padding:6px 12px;background:var(--pn);border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
+dialog{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:10px;width:min(720px,94vw)}dialog textarea{width:100%;height:110px;font-family:monospace}pre{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px;font-size:12px}
+@media(max-width:800px){main{grid-template-columns:1fr;overflow:auto}aside{border:0}}
+</style></head><body>
+<header><h1>📦 Pkg Manager</h1>
+<input id="q" placeholder="🔍 Tìm gói / ghi chú" size="18">
+<select id="prof" title="Profile dùng khi xuất"></select>
+<button id="addp">+ Gói</button><button id="addg">+ Nhóm</button><button id="addf">+ Profile</button>
+<button id="chk">🔎 Kiểm tra gói</button><button id="cmp">So sánh với máy</button><button id="imp">Nhập .json</button><button id="expj">Xuất .json</button>
+<button id="prev">Xem install.sh</button><button class="p" id="exps">⬇ Xuất install.sh</button>
+<input type="file" id="file" accept=".json" hidden></header>
+<main><aside><ul id="groups"></ul></aside><section><table><thead><tr><th></th><th>Gói</th><th>Nguồn</th><th>Profile</th><th>Nhóm</th></tr></thead><tbody id="rows"></tbody></table></section><aside id="detail"></aside></main>
+<footer id="stats"></footer>
+<dialog id="dlg"><div id="dbody"></div><p style="text-align:right"><button onclick="dlg.close()">Đóng</button></p></dialog>
+
+<script type="text/plain" id="tpl">#!/usr/bin/env bash
+# Tạo bởi Pkg Manager __DATE__ · profile: __PROF__
+# Dùng: bash install.sh [--check] [--dry-run] [--no-update] [--list] [nhóm...]
+#   --check      chỉ liệt kê gói còn thiếu, không cài
+#   --dry-run    in ra việc sẽ làm, không cài
+#   --no-update  bỏ bước pacman -Syu
+set -u
+LOG="${LOG_FILE:-$HOME/install-packages.log}"
+CHECK=0; DRY=0; UPDATE=1; SEL=()
+
+__DATA__
+FAILED=(); INSTALLED=0; SKIPPED=0
+say(){ printf '%s\n' "$*"; printf '%s\n' "$*" >> "$LOG"; }
+have(){ pacman -T "$1" &>/dev/null; }   # đã cài (tính cả provides)
+in_repo(){ pacman -Si "$1" &>/dev/null; }
+
+while (($#)); do
+  case "$1" in
+    --check) CHECK=1;; --dry-run) DRY=1;; --no-update) UPDATE=0;;
+    --list) printf '%s\n' "${GROUP_ORDER[@]}"; exit 0;;
+    -h|--help) sed -n '2,7p' "$0"; exit 0;;
+    *) SEL+=("$1");;
+  esac; shift
+done
+((${#SEL[@]})) || SEL=("${GROUP_ORDER[@]}")
+for g in "${SEL[@]}"; do [[ -v PKG_GROUP[$g] ]] || { echo "❌ Không có nhóm '$g'. Xem: --list"; exit 1; }; done
+[[ $EUID -eq 0 ]] && { echo "❌ Đừng chạy bằng root (makepkg/paru từ chối). Chạy bằng user thường."; exit 1; }
+: > "$LOG"
+
+if ((CHECK)); then
+  n=0
+  for g in "${SEL[@]}"; do for p in ${PKG_GROUP[$g]}; do p=${p#aur:}; have "$p" || { say "thiếu [$g] $p"; n=$((n+1)); }; done; done
+  ((n)) && say "→ $n gói chưa cài" || say "✅ Đủ hết"; exit 0
+fi
+
+ensure_paru(){
+  command -v paru &>/dev/null && return 0
+  say "⚠️  Chưa có paru → cài paru-bin từ AUR..."
+  ((DRY)) && { say "[dry] cài paru-bin"; return 0; }
+  sudo pacman -S --needed --noconfirm base-devel git || return 1
+  local t r; t=$(mktemp -d)
+  git clone https://aur.archlinux.org/paru-bin.git "$t/p" && (cd "$t/p" && makepkg -si --noconfirm); r=$?
+  rm -rf "$t"; return $r
+}
+
+# install_set <pacman|paru> pkg...  → thử gộp 1 lệnh; lỗi thì tách từng gói
+install_set(){
+  local mgr=$1 p; shift
+  local cmd=(sudo pacman -S --needed --noconfirm)
+  [[ $mgr == paru ]] && cmd=(paru -S --needed --noconfirm --skipreview)
+  if ((DRY)); then say "[dry] ${cmd[*]} $*"; return; fi
+  if "${cmd[@]}" "$@"; then INSTALLED=$((INSTALLED+$#)); return; fi
+  say "  ⚠ Lệnh gộp lỗi → thử từng gói để cô lập gói hỏng"
+  for p in "$@"; do
+    have "$p" && continue
+    if "${cmd[@]}" "$p"; then INSTALLED=$((INSTALLED+1)); say "  [OK]  $p"
+    else say "  [LỖI] $p"; FAILED+=("$mgr:$p"); fi
+  done
+}
+
+process_group(){
+  local g=$1 p
+  local repo=() aur=() todo_repo=() todo_aur=() ok_aur=()
+  say "──────── 📦 $g"
+  for p in ${PKG_GROUP[$g]}; do
+    if [[ $p == aur:* ]]; then aur+=("${p#aur:}"); else
+      if have "$p"; then SKIPPED=$((SKIPPED+1))
+      elif in_repo "$p"; then todo_repo+=("$p")
+      else say "  ↪ $p không có trong repo → thử AUR"; aur+=("$p"); fi
+    fi
+  done
+  for p in "${aur[@]}"; do
+    if have "$p"; then SKIPPED=$((SKIPPED+1)); else todo_aur+=("$p"); fi
+  done
+  ((${#todo_repo[@]})) && install_set pacman "${todo_repo[@]}"
+  if ((${#todo_aur[@]})); then
+    if ensure_paru; then
+      for p in "${todo_aur[@]}"; do
+        if ((DRY)) || paru -Si "$p" &>/dev/null; then ok_aur+=("$p")
+        else say "  [KHÔNG TÌM THẤY] $p (sai tên / không có ở repo lẫn AUR)"; FAILED+=("missing:$p"); fi
+      done
+      ((${#ok_aur[@]})) && install_set paru "${ok_aur[@]}"
+    else for p in "${todo_aur[@]}"; do FAILED+=("paru:$p"); done; fi
+  fi
+}
+
+sudo -v || exit 1
+( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) &
+KA=$!; trap 'kill $KA 2>/dev/null' EXIT
+
+if ((UPDATE && !DRY)); then say "🔄 pacman -Syu ..."; sudo pacman -Syu --noconfirm || say "⚠️ Cập nhật lỗi, vẫn tiếp tục"; fi
+for g in "${SEL[@]}"; do process_group "$g"; done
+
+say "════════════════════════════════"
+say "✅ Cài mới: $INSTALLED · Đã có sẵn: $SKIPPED · Lỗi: ${#FAILED[@]}"
+if ((${#FAILED[@]})); then
+  say "❌ Gói lỗi (sai tên / xung đột / build lỗi):"
+  printf '   - %s\n' "${FAILED[@]}" | tee -a "$LOG"
+  say "Chi tiết: $LOG · Sửa tên trong Pkg Manager rồi chạy lại (gói đã cài sẽ tự bỏ qua)."
+fi
+</script>
+
+<script>
+const $=s=>document.querySelector(s),K='pkgmgr.v1',esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RAW=`system_core|Hệ thống lõi|base-devel git bc coreutils mesa vulkan-intel vulkan-icd-loader libva-intel-driver intel-media-driver xf86-input-libinput udisks2 ntfs-3g gvfs gvfs-mtp gvfs-smb
+display_wm|Hiển thị & WM|xorg xorg-server xorg-xinit xorg-xsetroot xorg-xrandr xorg-xprop xorg-setxkbmap qtile python-pyxdg python-psutil python-dbus-fast
+audio_stack|Âm thanh|pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber alsa-utils pasystray volumeicon
+ui_extras|Tiện ích giao diện|feh dmenu conky rclone dunst mako flameshot ibus aur:ibus-bamboo redshift gammastep blueberry gpick
+panel_widgets|Panel|xfce4-panel xfce4-appfinder xfce4-clipman-plugin xfce4-pulseaudio-plugin
+terminal_tools|Terminal|konsole tree python-gtts python-iwlib python-pillow python-setproctitle xsel wl-clipboard
+file_manager|Quản lý file|thunar tumbler thunar-archive-plugin file-roller nemo vifm fuse-zip fuseiso aur:fuse-archive ffmpeg poppler inkscape imagemagick aur:vifmimg-git aur:dragon-drop aur:vifm-devicons-git
+applications|Ứng dụng|vivaldi lxappearance geany vim ark PureRef gimp scribus kdenlive spectacle aur:coccoc-browser-stable`;
+function seed(){
+ const X=/^(xorg|qtile$|python-(pyxdg|psutil|dbus-fast)$|feh$|dmenu$|conky$|redshift$|volumeicon$|xsel$)/,W=/^(mako|gammastep|wl-clipboard)$/,groups=[],pkgs=[];
+ RAW.split('\n').forEach(l=>{const[id,name,list]=l.split('|');groups.push({id,name});
+  list.split(' ').forEach(t=>{const n=t.replace('aur:',''),a=t.startsWith('aur:')||n==='PureRef';
+   pkgs.push({n,s:a?'aur':'repo',g:id,p:[X.test(n)?'x11-qtile':W.test(n)?'wayland-niri':'common'],st:'active',r:'',note:n==='PureRef'?'là gói AUR (script cũ ghi nhầm vào pacman)':''})})});
+ groups.push({id:'niri_wayland',name:'Niri / Wayland (gợi ý)'});
+ ['niri','xwayland-satellite','xdg-desktop-portal-gnome','fuzzel','waybar','swaybg','swaylock'].forEach(n=>pkgs.push({n,s:'repo',g:'niri_wayland',p:['wayland-niri'],st:'active',r:'',note:'gợi ý – kiểm tra lại'}));
+ return{profiles:['common','x11-qtile','wayland-niri'],groups,pkgs,cur:'all',sel:-1,exp:'wayland-niri'}}
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.pkgs)S=seed();
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const gname=id=>(S.groups.find(g=>g.id===id)||{}).name||id;
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'nhom';
+const okName=n=>/^[A-Za-z0-9@._+-]+$/.test(n);
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)}
+function included(p,prof){return p.st==='active'&&(prof==='*'||p.p.includes('common')||p.p.includes(prof))}
+function gen(){
+ const prof=$('#prof').value,inc=S.pkgs.filter(p=>included(p,prof)),gs=S.groups.filter(g=>inc.some(p=>p.g===g.id));
+ const data='GROUP_ORDER=('+gs.map(g=>g.id).join(' ')+')\ndeclare -A PKG_GROUP=(\n'+gs.map(g=>`  [${g.id}]="${inc.filter(p=>p.g===g.id).map(p=>(p.s==='aur'?'aur:':'')+p.n).join(' ')}"  # ${g.name.replace(/[\n"`$\\]/g,'')}`).join('\n')+'\n)\n';
+ return $('#tpl').textContent.replace('__DATA__',()=>data).replace('__PROF__',prof).replace('__DATE__',new Date().toLocaleString('vi-VN'))}
+function vis(){const q=$('#q').value.toLowerCase();return S.pkgs.map((p,i)=>({p,i})).filter(({p})=>(S.cur==='all'||p.g===S.cur)&&(!q||(p.n+p.note).toLowerCase().includes(q)))}
+function renderList(){
+ const cnt={};S.pkgs.forEach(p=>cnt[p.g]=(cnt[p.g]||0)+1);
+ $('#groups').innerHTML=[{id:'all',name:'Tất cả'},...S.groups].map(g=>`<li data-g="${g.id}" class="${S.cur===g.id?'on':''}"><span>${esc(g.name)}</span><b>${g.id==='all'?S.pkgs.length:cnt[g.id]||0}</b></li>`).join('');
+ const names={};S.pkgs.forEach(p=>{if(p.st==='active')names[p.n]=(names[p.n]||0)+1});
+ $('#rows').innerHTML=vis().map(({p,i})=>`<tr class="r ${i===S.sel?'sel':''} ${p.st!=='active'?'off':''} ${names[p.n]>1&&p.st==='active'?'dup':''}" data-i="${i}"><td><input type="checkbox" data-t="${i}" ${p.st==='active'?'checked':''} ${p.st==='archived'?'disabled':''}></td><td>${esc(p.n)}${badge(p)}${p.r?` → <b>${esc(p.r)}</b>`:''}<div class="mu" style="font-size:11px">${esc(p.note)}</div></td><td><span class="chip ${p.s==='aur'?'aur':''}">${p.s==='aur'?'AUR':'repo'}</span></td><td>${p.p.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</td><td class="mu">${esc(gname(p.g))}</td></tr>`).join('');
+ const a=S.pkgs.filter(p=>p.st==='active'),d=Object.values(names).filter(n=>n>1).length;
+ $('#stats').textContent=`${S.pkgs.length} gói · ${a.length} active · ${a.filter(p=>p.s==='aur').length} AUR · ${S.pkgs.filter(p=>p.st==='disabled').length} tắt · ${S.pkgs.filter(p=>p.st==='archived').length} lưu trữ`+(d?` · ⚠ ${d} tên trùng`:'')+` · Sẽ xuất ${S.pkgs.filter(p=>included(p,$('#prof').value)).length} gói`}
+function detail(){
+ const p=S.pkgs[S.sel],d=$('#detail');if(!p){d.innerHTML='<p class="mu">Chọn một gói để sửa. Tick ô đầu dòng để bật/tắt nhanh.</p>';return}
+ d.innerHTML=`<label>Tên gói<input id="fn" value="${esc(p.n)}"></label>
+<label>Nguồn<select id="fs"><option value="repo">repo (pacman)</option><option value="aur">AUR (paru)</option></select></label>
+<label>Nhóm<select id="fg">${S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>
+<label>Trạng thái<select id="ft"><option value="active">active</option><option value="disabled">disabled (không cài)</option><option value="archived">archived (đã thay thế)</option></select></label>
+<label>Profile<br>${S.profiles.map(x=>`<label class="ck"><input type="checkbox" data-pf="${esc(x)}" ${p.p.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</label>
+<label>Thay bằng<input id="fr" value="${esc(p.r)}"></label><label>Ghi chú<textarea id="fo" rows="3">${esc(p.note)}</textarea></label>
+<button id="rep">⇄ Thay thế bằng gói khác</button> <button class="d" id="del">Xóa</button>`;
+ $('#fs').value=p.s;$('#fg').value=p.g;$('#ft').value=p.st}
+const render=()=>{renderList();detail();save()};
+$('#detail').addEventListener('input',e=>{const p=S.pkgs[S.sel],t=e.target;if(!p)return;
+ if(t.id==='fn'){const v=t.value.trim();if(okName(v)){p.n=v;p.v=''}}else if(t.id==='fs')p.s=t.value;else if(t.id==='fg')p.g=t.value;else if(t.id==='ft')p.st=t.value;
+ else if(t.id==='fr')p.r=t.value.trim();else if(t.id==='fo')p.note=t.value;else if(t.dataset.pf){p.p=S.profiles.filter(x=>x===t.dataset.pf?t.checked:p.p.includes(x))}
+ renderList();save()});
+$('#detail').addEventListener('click',e=>{const p=S.pkgs[S.sel];if(!p)return;
+ if(e.target.id==='del'&&confirm('Xóa '+p.n+'?')){S.pkgs.splice(S.sel,1);S.sel=-1;render()}
+ if(e.target.id==='rep'){const n=(prompt('Gói mới thay cho '+p.n+':')||'').trim();if(!n)return;if(!okName(n))return alert('Tên gói không hợp lệ');
+  S.pkgs.push({...p,p:[...p.p],n,r:'',note:'thay cho '+p.n});p.st='archived';p.r=n;S.sel=S.pkgs.length-1;render()}});
+$('#groups').onclick=e=>{const li=e.target.closest('li');if(li){S.cur=li.dataset.g;render()}};
+$('#rows').onclick=e=>{const t=e.target;if(t.dataset.t!==undefined){const p=S.pkgs[t.dataset.t];p.st=t.checked?'active':'disabled';render();return}
+ const tr=t.closest('tr');if(tr){S.sel=+tr.dataset.i;render()}};
+$('#q').oninput=renderList;
+function fillProf(){$('#prof').innerHTML='<option value="*">Xuất: tất cả profile</option>'+S.profiles.map(x=>`<option value="${esc(x)}">Xuất: ${esc(x)}</option>`).join('');$('#prof').value=S.exp||'common'}
+$('#prof').onchange=()=>{S.exp=$('#prof').value;renderList();save()};
+$('#addp').onclick=()=>{const n=(prompt('Tên gói (đúng tên trong repo/AUR):')||'').trim();if(!n)return;if(!okName(n))return alert('Tên không hợp lệ');
+ const g=S.cur==='all'?S.groups[0].id:S.cur;S.pkgs.push({n,s:'repo',g,p:['common'],st:'active',r:'',note:''});S.sel=S.pkgs.length-1;render()};
+$('#addg').onclick=()=>{const n=(prompt('Tên nhóm:')||'').trim();if(!n)return;let id=slug(n);while(S.groups.some(g=>g.id===id))id+='_';S.groups.push({id,name:n});S.cur=id;render()};
+$('#addf').onclick=()=>{const n=slug(prompt('Tên profile (vd: niri-laptop):')||'').replace(/_/g,'-');if(n&&!S.profiles.includes(n)){S.profiles.push(n);fillProf();render()}};
+$('#exps').onclick=()=>{if(S.pkgs.some(p=>included(p,$('#prof').value)&&p.v==='missing')&&!confirm('Còn gói được đánh dấu "không tồn tại" trong danh sách xuất. Vẫn xuất?'))return;dl('install.sh',gen(),'text/x-shellscript')};
+$('#expj').onclick=()=>dl('packages.json',JSON.stringify(S,null,1),'application/json');
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j.pkgs||!j.groups)throw 0;S=j;fillProf();render()}catch(x){alert('File .json không hợp lệ')}e.target.value=''};
+$('#prev').onclick=()=>{$('#dbody').innerHTML='<h3>install.sh</h3><pre>'+esc(gen())+'</pre>';dlg.showModal()};
+$('#cmp').onclick=()=>{$('#dbody').innerHTML=`<h3>So sánh với máy đang chạy</h3><p class="mu">Chạy <code>pacman -Qqen</code> (repo) và <code>pacman -Qqem</code> (AUR), dán kết quả vào đây.</p><textarea id="c1" placeholder="pacman -Qqen"></textarea><textarea id="c2" placeholder="pacman -Qqem"></textarea><p><button class="p" id="go">So sánh</button></p><div id="cres"></div>`;
+ $('#go').onclick=()=>{const a=$('#c1').value.split(/\s+/).filter(Boolean),b=$('#c2').value.split(/\s+/).filter(Boolean),have=new Set([...a,...b]),prof=$('#prof').value,want=S.pkgs.filter(p=>included(p,prof)),names=new Set(S.pkgs.map(p=>p.n));
+  const extra=[...a.filter(x=>!names.has(x)).map(n=>({n,s:'repo'})),...b.filter(x=>!names.has(x)).map(n=>({n,s:'aur'}))],miss=want.filter(p=>!have.has(p.n));
+  $('#cres').innerHTML=`<p><b>Đã cài nhưng chưa có trong danh sách (${extra.length}):</b> ${esc(extra.map(x=>x.n).join(', '))||'—'}</p>${extra.length?'<button id="addx">Thêm tất cả vào nhóm “Mới nhập”</button>':''}<p><b>Có trong danh sách (${prof}) nhưng chưa cài (${miss.length}):</b> ${esc(miss.map(p=>p.n).join(', '))||'—'}</p>`;
+  if(extra.length)$('#addx').onclick=()=>{if(!S.groups.some(g=>g.id==='moi_nhap'))S.groups.push({id:'moi_nhap',name:'Mới nhập'});extra.forEach(x=>S.pkgs.push({n:x.n,s:x.s,g:'moi_nhap',p:['common'],st:'active',r:'',note:'nhập từ máy'}));render();dlg.close()}};
+ dlg.showModal()};
+const badge=p=>!p.v?'':p.v==='missing'?' <span class="chip bad" title="Không có ở repo lẫn AUR">✗ không tồn tại</span>':p.v==='orphan'?' <span class="chip" style="color:var(--wn)" title="AUR: mồ côi hoặc bị đánh dấu lỗi thời">⚠ mồ côi/lỗi thời</span>':' <span class="chip ok">✓</span>';
+const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
+async function pool(items,fn,n=6){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length)await fn(items[i++])}))}
+let sg={};
+async function runCheck(){
+ const prof=$('#prof').value,list=S.pkgs.filter(p=>included(p,prof)),names=[...new Set(list.map(p=>p.n))],res={};
+ $('#dbody').innerHTML=`<h3>Đang kiểm tra ${names.length} gói đang chọn…</h3><p id="pg" class="mu"></p>`;dlg.showModal();
+ let done=0;
+ try{
+  await pool(names,async n=>{const j=await J('https://archlinux.org/packages/search/json/?name='+encodeURIComponent(n));
+   if(j.results&&j.results.length)res[n]={repo:1};$('#pg').textContent=++done+'/'+names.length+' (repo chính thức)'});
+  const rest=names.filter(n=>!res[n]);
+  for(let i=0;i<rest.length;i+=100){
+   const j=await J('https://aur.archlinux.org/rpc/v5/info?'+rest.slice(i,i+100).map(n=>'arg[]='+encodeURIComponent(n)).join('&'));
+   (j.results||[]).forEach(r=>res[r.Name]={aur:1,orphan:!r.Maintainer||!!r.OutOfDate})}
+ }catch(e){return offline()}
+ list.forEach(p=>{const r=res[p.n];p.v=!r?'missing':r.aur&&r.orphan?'orphan':'ok';p.vs=r?(r.repo?'repo':'aur'):''});
+ sg={};
+ await pool(list.filter(p=>p.v==='missing'),async p=>{try{
+  const[a,b]=await Promise.all([J('https://aur.archlinux.org/rpc/v5/suggest/'+encodeURIComponent(p.n)),J('https://archlinux.org/packages/search/json/?q='+encodeURIComponent(p.n))]);
+  sg[p.n]=[...new Set([...(b.results||[]).map(x=>x.pkgname),...a])].filter(x=>x!==p.n).slice(0,4)}catch(e){sg[p.n]=[]}});
+ render();show()}
+function show(){
+ const prof=$('#prof').value,L=S.pkgs.map((p,i)=>({p,i})).filter(({p})=>included(p,prof)&&p.v),
+ miss=L.filter(({p})=>p.v==='missing'),mm=L.filter(({p})=>p.v!=='missing'&&p.vs&&p.vs!==p.s),orp=L.filter(({p})=>p.v==='orphan');
+ $('#dbody').innerHTML=`<h3>Kết quả kiểm tra (${L.length} gói đang chọn)</h3><p>✓ Tồn tại: <b>${L.length-miss.length}</b> · ✗ Không tồn tại: <b>${miss.length}</b> · ⇄ Sai nguồn: <b>${mm.length}</b> · ⚠ Mồ côi/lỗi thời: <b>${orp.length}</b></p>`
+ +(miss.length?`<h4>✗ Không tồn tại <button class="d" data-a="offall">Tắt tất cả</button></h4>`+miss.map(({p,i})=>`<p><b>${esc(p.n)}</b> <span class="mu">[${esc(gname(p.g))}]</span> `+((sg[p.n]||[]).map(s=>`<button data-a="rep" data-i="${i}" data-s="${esc(s)}">→ ${esc(s)}</button>`).join(' ')||'<span class="mu">không có gợi ý</span>')+` <button data-a="off" data-i="${i}">Tắt</button></p>`).join('')+'<p class="mu">Lưu ý: tên “ảo” (provides) như jack hay java-runtime không khớp theo tên nên có thể bị báo nhầm.</p>':'')
+ +(mm.length?`<h4>⇄ Sai nguồn <button data-a="fixall">Sửa tất cả</button></h4>`+mm.map(({p,i})=>`<p>${esc(p.n)}: đang ghi ${p.s}, thực tế ở ${p.vs} <button data-a="fix" data-i="${i}">Sửa</button></p>`).join(''):'')
+ +(orp.length?'<h4>⚠ AUR mồ côi / lỗi thời</h4><p>'+orp.map(({p})=>esc(p.n)).join(', ')+'</p>':'')
+ +(!miss.length&&!mm.length&&!orp.length?'<p>✅ Tất cả gói đang chọn đều hợp lệ.</p>':'')}
+$('#dbody').onclick=e=>{const t=e.target,a=t.dataset.a;if(!a)return;const p=S.pkgs[t.dataset.i],prof=$('#prof').value;
+ if(a==='off')p.st='disabled';
+ else if(a==='offall')S.pkgs.forEach(q=>{if(included(q,prof)&&q.v==='missing')q.st='disabled'});
+ else if(a==='fix')p.s=p.vs;
+ else if(a==='fixall')S.pkgs.forEach(q=>{if(included(q,prof)&&q.v&&q.v!=='missing'&&q.vs)q.s=q.vs});
+ else if(a==='rep'){const n=t.dataset.s;S.pkgs.push({...p,p:[...p.p],n,r:'',v:'',vs:'',note:'thay cho '+p.n});p.st='archived';p.r=n}
+ render();show()};
+function offline(){
+ const prof=$('#prof').value,ns=[...new Set(S.pkgs.filter(p=>included(p,prof)).map(p=>p.n))],
+ cmd='for p in '+ns.join(' ')+'; do pacman -Si "$p" &>/dev/null || paru -Si "$p" &>/dev/null || echo "$p"; done';
+ $('#dbody').innerHTML=`<h3>Không gọi được API (mất mạng hoặc trình duyệt chặn CORS)</h3><p class="mu">Chạy lệnh này trong terminal, rồi dán các tên gói được in ra (gói không tồn tại) vào ô dưới:</p><pre>${esc(cmd)}</pre><textarea id="mz" placeholder="Các tên gói không tồn tại, cách nhau bằng dấu cách hoặc xuống dòng"></textarea><p><button class="p" id="mzgo">Áp dụng</button></p>`;
+ $('#mzgo').onclick=()=>{const m=new Set($('#mz').value.split(/\s+/).filter(Boolean));S.pkgs.forEach(p=>{if(included(p,prof)){p.v=m.has(p.n)?'missing':'ok';p.vs=''}});sg={};render();show()}}
+$('#chk').onclick=runCheck;
+fillProf();render();
+</script></body></html>

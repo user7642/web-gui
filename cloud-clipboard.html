@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kho Đám Mây Clipboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234b86e8'/%3E%3Cpath fill='%23ffffff' d='M22.5 18.2a4.3 4.3 0 00-4.2-3.6 5.5 5.5 0 00-10.7-1.4A3.8 3.8 0 008 20.8h14a3.2 3.2 0 00.5-6.3z'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --panel-2: #fafbfc;
+      --hover: #eef3fa;
+      --text: #25282d;
+      --muted: #545b64;
+      --subtle: #8b939d;
+      --border: #dde1e7;
+      --blue: #4b86e8;
+      --green: #58aa67;
+      --copied: #2e9e5b;
+      --red: #d96a64;
+      --chip: #88909a;
+      --chip-2: #687382;
+      --chip-text: #ffffff;
+      --shadow: 0 8px 24px rgba(24, 32, 46, .14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171a1f;
+        --panel: #20242b;
+        --panel-2: #252a32;
+        --hover: #2b323d;
+        --text: #edf0f4;
+        --muted: #adb4bf;
+        --subtle: #7d8590;
+        --border: #353b45;
+        --chip: #5e6570;
+        --chip-2: #4b5563;
+        --chip-text: #f3f5f8;
+        --shadow: 0 8px 24px rgba(0, 0, 0, .45);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    [hidden] { display: none !important; }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    /* Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .tab-btn {
+      height: 34px;
+      padding: 0 11px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+    .icon-btn {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { border-color: var(--blue); }
+    .icon-btn.primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+    .add-btn {
+      width: 34px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 0 100%;
+    }
+    .search-box input {
+      width: 100%;
+      height: 38px;
+      padding: 0 34px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--blue);
+      background: var(--panel);
+    }
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    /* Sub-bar */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .meta-bar span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: calc(100vw - 24px);
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: var(--copied);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+      pointer-events: none;
+    }
+    .toast.error { background: var(--red); }
+
+    /* Auth box */
+    .auth-box {
+      padding: 20px 16px;
+      max-width: 420px;
+      width: 100%;
+      margin: 16px auto;
+    }
+    .auth-box h2 { margin: 0 0 6px; font-size: 18px; }
+    .auth-box p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .field { display: block; margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .field input { height: 40px; padding: 0 12px; }
+    .field textarea { min-height: 110px; resize: vertical; }
+    .auth-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+    /* List */
+    .list { flex: 1 1 auto; overflow-y: auto; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .row:hover { background: var(--hover); }
+    .copy-pill {
+      flex: 0 0 auto;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .copy-pill.copied {
+      border-color: var(--copied);
+      background: var(--copied);
+      color: #fff;
+    }
+    .row-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .row-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .chip {
+      flex: 0 0 auto;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 4px;
+      background: var(--chip);
+      color: var(--chip-text);
+      font-size: 11.5px;
+      line-height: 20px;
+      white-space: nowrap;
+    }
+    .chip.shortcut {
+      background: var(--chip-2);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-weight: 600;
+    }
+    .row-title {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-preview {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .small-btn {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+    }
+    .small-btn:hover { border-color: var(--blue); color: var(--text); }
+    .del-btn {
+      width: 30px;
+      padding: 0;
+      color: var(--red);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .del-btn:hover {
+      border-color: var(--red);
+      background: rgba(217, 106, 100, .12);
+      color: var(--red);
+    }
+
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Modals */
+    dialog {
+      width: min(560px, calc(100vw - 24px));
+      max-height: 88dvh;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop { background: rgba(15, 20, 28, .48); }
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .dlg-body {
+      padding: 14px;
+      max-height: 62dvh;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+    .detail-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .dlg-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .dlg-foot .danger {
+      margin-right: auto;
+      border-color: var(--red);
+      color: var(--red);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top-bar">
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab-btn active" data-tab="cloud" aria-selected="true">Đám mây</button>
+      <button type="button" role="tab" class="tab-btn" data-tab="shortcuts" aria-selected="false">Lối tắt</button>
+    </nav>
+    <button type="button" id="addOpenBtn" class="icon-btn primary add-btn" title="Thêm mục lên Đám mây" aria-label="Thêm mục lên Đám mây">＋</button>
+    <button type="button" id="refreshBtn" class="icon-btn" title="Làm mới">⟳</button>
+    <button type="button" id="logoutBtn" class="icon-btn" hidden>Đăng xuất</button>
+
+    <div class="search-box">
+      <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm từ khóa, tiêu đề, thẻ hoặc ;lối-tắt…">
+      <button type="button" id="clearSearchBtn" class="clear-btn" hidden>×</button>
+    </div>
+  </header>
+
+  <div class="meta-bar">
+    <span id="statusText">Chưa đăng nhập</span>
+    <span id="countText">0 mục</span>
+  </div>
+
+  <section id="authSection" class="auth-box">
+    <h2>Đăng nhập Kho Đám Mây</h2>
+    <p>Dùng đúng tài khoản Firebase đã đăng nhập trên tiện ích máy tính để xem, thêm và copy mẫu văn bản.</p>
+    <form id="authForm">
+      <div class="field">
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="passwordInput">Mật khẩu</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" minlength="6" required>
+      </div>
+      <div class="auth-actions">
+        <button type="submit" id="loginBtn" class="icon-btn primary">Đăng nhập</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="listSection" class="list" hidden></div>
+  <div id="emptySection" class="empty" hidden>Không có mục nào khớp.</div>
+</div>
+
+<!-- Hộp thoại thêm mới lên Đám mây -->
+<dialog id="addDialog">
+  <form id="addForm" method="dialog">
+    <div class="dlg-head">
+      <span>Lưu lên Đám mây</span>
+      <button type="button" id="addCloseBtn" class="small-btn">×</button>
+    </div>
+    <div class="dlg-body">
+      <div class="field">
+        <label for="addTextInput">Nội dung văn bản / từ khóa *</label>
+        <textarea id="addTextInput" required placeholder="Nhập nội dung cần chuyển sang máy tính…"></textarea>
+      </div>
+      <div class="field">
+        <label for="addShortcutInput">Phím tắt mở rộng (tùy chọn, không dấu cách)</label>
+        <input id="addShortcutInput" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="Ví dụ: ;mau1">
+      </div>
+      <div class="field">
+        <label for="addTitleInput">Tiêu đề (tùy chọn)</label>
+        <input id="addTitleInput" type="text" maxlength="200" placeholder="Ghi chú ngắn…">
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" id="addCancelBtn" class="icon-btn">Hủy</button>
+      <button type="submit" id="addSubmitBtn" class="icon-btn primary">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Hộp thoại xem chi tiết -->
+<dialog id="detailDialog">
+  <div class="dlg-head">
+    <span id="dlgTitle">Chi tiết mục</span>
+    <button type="button" id="dlgCloseBtn" class="small-btn">×</button>
+  </div>
+  <div class="dlg-body">
+    <pre id="dlgText" class="detail-pre"></pre>
+  </div>
+  <div class="dlg-foot">
+    <button type="button" id="dlgDeleteBtn" class="icon-btn danger">Xóa khỏi Đám mây</button>
+    <button type="button" id="dlgCopyBtn" class="icon-btn primary">Copy nội dung</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module">
+// Cấu hình đồng bộ cloud. Để trống / enabled: false nếu không dùng.
+// Lấy apiKey và projectId tại Firebase Console → Project settings → General.
+export const firebaseConfig = {
+  enabled: true,
+  apiKey: "AIzaSyB6uJCuPZfigY5lVNYTg7-5tTBBPd07sxY",
+  projectId: "clipboard-history-f1983"
+};
+
+const AUTH_STORAGE_KEY = "cb_cloud_web_auth_v1";
+const ITEMS_STORAGE_KEY = "cb_cloud_web_items_v1";
+const AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword";
+const TOKEN_URL = "https://securetoken.googleapis.com/v1/token";
+const FIRESTORE_API = "https://firestore.googleapis.com/v1";
+const SHORTCUT_PATTERN = /^\S{2,32}$/;
+const VALID_DOC_ID = /^[A-Za-z0-9_-]{1,200}$/;
+
+const $ = (s) => document.querySelector(s);
+const state = {
+  auth: null,
+  items: [],
+  tab: "cloud",
+  query: "",
+  copiedId: ""
+};
+
+let toastTimer = null;
+function showToast(msg, isError = false) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.toggle("error", isError);
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, isError ? 3600 : 1800);
+}
+
+function loadCachedAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveCachedAuth(auth) {
+  try {
+    if (auth) localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+    else localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch (_) {}
+}
+
+function loadCachedItems() {
+  try {
+    const raw = localStorage.getItem(ITEMS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed?.items) ? parsed.items : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveCachedItems(items) {
+  try {
+    localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify({ items, updatedAt: Date.now() }));
+  } catch (_) {}
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function signInWithEmail(email, password) {
+  if (!firebaseConfig?.enabled || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+    throw new Error("Chưa cấu hình Firebase.");
+  }
+  const res = await fetch(`${AUTH_URL}?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim(), password, returnSecureToken: true })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error?.message || "Đăng nhập thất bại.");
+  }
+  const auth = {
+    uid: data.localId,
+    email: data.email,
+    idToken: data.idToken,
+    refreshToken: data.refreshToken,
+    expiresAt: Date.now() + Number(data.expiresIn || 3600) * 1000
+  };
+  state.auth = auth;
+  saveCachedAuth(auth);
+  return auth;
+}
+
+async function ensureValidSession() {
+  if (!state.auth?.uid) throw new Error("Chưa đăng nhập.");
+  if (state.auth.expiresAt > Date.now() + 60_000) return state.auth;
+  const res = await fetch(`${TOKEN_URL}?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: state.auth.refreshToken
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    state.auth = null;
+    saveCachedAuth(null);
+    throw new Error("Phiên đăng nhập hết hạn, hãy đăng nhập lại.");
+  }
+  const next = {
+    ...state.auth,
+    idToken: data.id_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000
+  };
+  state.auth = next;
+  saveCachedAuth(next);
+  return next;
+}
+
+const encodeField = (v) => Array.isArray(v)
+  ? { arrayValue: v.length ? { values: v.map(encodeField) } : {} }
+  : typeof v === "string"
+    ? { stringValue: v }
+    : typeof v === "boolean"
+      ? { booleanValue: v }
+      : { integerValue: String(Math.trunc(Number(v) || 0)) };
+
+function decodeField(v) {
+  if (!v) return undefined;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return Number(v.doubleValue);
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(decodeField);
+  return undefined;
+}
+
+function itemsBaseUrl(uid) {
+  return `${FIRESTORE_API}/projects/${firebaseConfig.projectId}/databases/(default)/documents/users/${uid}/items`;
+}
+
+function parseDoc(doc, idx) {
+  const f = doc.fields || {};
+  const text = decodeField(f.text);
+  if (typeof text !== "string" || !text.trim()) return null;
+  const hash = decodeField(f.hash) || doc.name?.split("/").pop() || `doc-${idx}`;
+  const tagsRaw = decodeField(f.tags);
+  return {
+    id: `${hash}-${idx}`,
+    hash,
+    text,
+    title: String(decodeField(f.title) || ""),
+    shortcut: String(decodeField(f.shortcut) || ""),
+    tags: Array.isArray(tagsRaw) ? tagsRaw.map(String) : [],
+    favorite: Boolean(decodeField(f.favorite)),
+    createdAt: Number(decodeField(f.createdAt) || 0),
+    lastCopiedAt: Number(decodeField(f.lastCopiedAt) || 0),
+    updatedAt: Number(decodeField(f.updatedAt) || decodeField(f.lastCopiedAt) || decodeField(f.createdAt) || 0)
+  };
+}
+
+async function fetchCloudItems() {
+  const session = await ensureValidSession();
+  const base = itemsBaseUrl(session.uid);
+  const all = [];
+  let pageToken = "";
+  do {
+    const params = new URLSearchParams({ pageSize: "300" });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetch(`${base}?${params}`, {
+      headers: { Authorization: `Bearer ${session.idToken}` }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error?.message || `Lỗi Firestore (${res.status})`);
+    (data.documents || []).forEach((doc, i) => {
+      const parsed = parseDoc(doc, all.length + i);
+      if (parsed) all.push(parsed);
+    });
+    pageToken = data.nextPageToken || "";
+  } while (pageToken);
+
+  all.sort((a, b) => b.updatedAt - a.updatedAt);
+  state.items = all;
+  saveCachedItems(all);
+  render();
+}
+
+async function saveNewCloudItem(rawText, rawShortcut, rawTitle) {
+  const text = String(rawText || "").replace(/\r\n?/g, "\n").trim();
+  if (!text) throw new Error("Nội dung không được để trống.");
+  const shortcutRaw = String(rawShortcut || "").trim();
+  const shortcut = shortcutRaw && SHORTCUT_PATTERN.test(shortcutRaw) ? shortcutRaw : "";
+  if (shortcutRaw && !shortcut) throw new Error("Phím tắt cần 2–32 ký tự, không có dấu cách.");
+  const title = String(rawTitle || "").replace(/\s+/g, " ").trim().slice(0, 200);
+
+  const session = await ensureValidSession();
+  const hash = await sha256Hex(text);
+  const existing = state.items.find((it) => it.hash === hash);
+  const now = Date.now();
+  const createdAt = existing?.createdAt || now;
+  const tags = existing?.tags || [];
+  const favorite = Boolean(existing?.favorite);
+
+  const docUrl = `${itemsBaseUrl(session.uid)}/${encodeURIComponent(hash)}`;
+  const res = await fetch(docUrl, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.idToken}`
+    },
+    body: JSON.stringify({
+      fields: {
+        hash: encodeField(hash),
+        text: encodeField(text),
+        favorite: encodeField(favorite),
+        title: encodeField(title || existing?.title || ""),
+        tags: encodeField(tags),
+        shortcut: encodeField(shortcut || existing?.shortcut || ""),
+        createdAt: encodeField(createdAt),
+        lastCopiedAt: encodeField(now),
+        updatedAt: encodeField(now)
+      }
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message || "Lỗi lưu lên Đám mây.");
+
+  const nextItem = {
+    id: `${hash}-0`,
+    hash,
+    text,
+    title: title || existing?.title || "",
+    shortcut: shortcut || existing?.shortcut || "",
+    tags,
+    favorite,
+    createdAt,
+    lastCopiedAt: now,
+    updatedAt: now
+  };
+  const rest = state.items.filter((it) => it.hash !== hash);
+  state.items = [nextItem, ...rest].sort((a, b) => b.updatedAt - a.updatedAt);
+  saveCachedItems(state.items);
+  render();
+}
+
+async function deleteCloudItem(hash) {
+  if (!VALID_DOC_ID.test(hash)) throw new Error("Mã mục không hợp lệ.");
+  const session = await ensureValidSession();
+  const docUrl = `${itemsBaseUrl(session.uid)}/${encodeURIComponent(hash)}`;
+  const res = await fetch(docUrl, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${session.idToken}` }
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error?.message || "Lỗi xóa khỏi Đám mây.");
+  }
+  state.items = state.items.filter((it) => it.hash !== hash);
+  saveCachedItems(state.items);
+  render();
+}
+
+function filteredItems() {
+  const q = state.query.trim().toLowerCase();
+  return state.items.filter((item) => {
+    if (state.tab === "shortcuts" && !item.shortcut) return false;
+    if (!q) return true;
+    return item.text.toLowerCase().includes(q)
+      || item.title.toLowerCase().includes(q)
+      || item.shortcut.toLowerCase().includes(q)
+      || item.tags.some((t) => t.toLowerCase().includes(q));
+  });
+}
+
+async function copyText(text, id) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  state.copiedId = id;
+  render();
+  showToast("Đã copy vào bộ nhớ tạm");
+  setTimeout(() => {
+    if (state.copiedId === id) {
+      state.copiedId = "";
+      render();
+    }
+  }, 1400);
+}
+
+async function handleDeleteWithConfirm(item) {
+  const label = item.shortcut || item.title || item.text.slice(0, 40);
+  if (!confirm(`Xóa mục này khỏi Đám mây?\n"${label}"`)) return false;
+  try {
+    await deleteCloudItem(item.hash);
+    showToast("Đã xóa khỏi Đám mây");
+    return true;
+  } catch (err) {
+    showToast(err.message || "Lỗi xóa mục", true);
+    return false;
+  }
+}
+
+function openDetail(item) {
+  $("#dlgTitle").textContent = item.title || item.shortcut || "Chi tiết mục";
+  $("#dlgText").textContent = item.text;
+  $("#dlgCopyBtn").onclick = () => copyText(item.text, item.id);
+  $("#dlgDeleteBtn").onclick = async () => {
+    if (await handleDeleteWithConfirm(item)) {
+      $("#detailDialog").close();
+    }
+  };
+  $("#detailDialog").showModal();
+}
+
+function render() {
+  const signedIn = Boolean(state.auth?.uid);
+  $("#authSection").hidden = signedIn;
+  $("#addOpenBtn").disabled = !signedIn;
+  $("#logoutBtn").hidden = !signedIn;
+  $("#statusText").textContent = signedIn ? state.auth.email : "Chưa đăng nhập";
+
+  const rows = filteredItems();
+  $("#countText").textContent = `${rows.length} mục`;
+  $("#listSection").hidden = !signedIn || rows.length === 0;
+  $("#emptySection").hidden = !signedIn || rows.length > 0;
+
+  if (!signedIn || rows.length === 0) {
+    $("#listSection").replaceChildren();
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const item of rows) {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    const isCopied = state.copiedId === item.id;
+    copyBtn.className = `copy-pill${isCopied ? " copied" : ""}`;
+    copyBtn.textContent = isCopied ? "Đã copy" : "Copy";
+    copyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      copyText(item.text, item.id);
+    });
+
+    const main = document.createElement("div");
+    main.className = "row-main";
+    main.addEventListener("click", () => copyText(item.text, item.id));
+
+    const top = document.createElement("div");
+    top.className = "row-top";
+
+    if (item.shortcut) {
+      const sc = document.createElement("span");
+      sc.className = "chip shortcut";
+      sc.textContent = item.shortcut;
+      top.appendChild(sc);
+    }
+    for (const tag of item.tags.slice(0, 2)) {
+      const tg = document.createElement("span");
+      tg.className = "chip";
+      tg.textContent = tag;
+      top.appendChild(tg);
+    }
+    if (item.title) {
+      const ttl = document.createElement("span");
+      ttl.className = "row-title";
+      ttl.textContent = item.title;
+      top.appendChild(ttl);
+    }
+
+    const preview = document.createElement("div");
+    preview.className = "row-preview";
+    preview.textContent = item.text.replace(/\s+/g, " ");
+
+    main.appendChild(top);
+    main.appendChild(preview);
+
+    const detailBtn = document.createElement("button");
+    detailBtn.type = "button";
+    detailBtn.className = "small-btn";
+    detailBtn.textContent = "Xem";
+    detailBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openDetail(item);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "small-btn del-btn";
+    delBtn.title = "Xóa khỏi Đám mây";
+    delBtn.setAttribute("aria-label", "Xóa khỏi Đám mây");
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleDeleteWithConfirm(item);
+    });
+
+    row.appendChild(copyBtn);
+    row.appendChild(main);
+    row.appendChild(detailBtn);
+    row.appendChild(delBtn);
+    frag.appendChild(row);
+  }
+  $("#listSection").replaceChildren(frag);
+}
+
+for (const btn of document.querySelectorAll(".tab-btn")) {
+  btn.addEventListener("click", () => {
+    state.tab = btn.dataset.tab;
+    for (const b of document.querySelectorAll(".tab-btn")) {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    }
+    render();
+  });
+}
+
+$("#searchInput").addEventListener("input", (e) => {
+  state.query = e.target.value;
+  $("#clearSearchBtn").hidden = !state.query;
+  render();
+});
+
+$("#clearSearchBtn").addEventListener("click", () => {
+  $("#searchInput").value = "";
+  state.query = "";
+  $("#clearSearchBtn").hidden = true;
+  $("#searchInput").focus();
+  render();
+});
+
+$("#addOpenBtn").addEventListener("click", () => {
+  if (!state.auth?.uid) {
+    showToast("Hãy đăng nhập trước", true);
+    return;
+  }
+  $("#addTextInput").value = "";
+  $("#addShortcutInput").value = "";
+  $("#addTitleInput").value = "";
+  $("#addDialog").showModal();
+  $("#addTextInput").focus();
+});
+
+function closeAddDialog() {
+  $("#addDialog").close();
+}
+
+$("#addCloseBtn").addEventListener("click", closeAddDialog);
+$("#addCancelBtn").addEventListener("click", closeAddDialog);
+
+$("#addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#addSubmitBtn");
+  btn.disabled = true;
+  try {
+    await saveNewCloudItem($("#addTextInput").value, $("#addShortcutInput").value, $("#addTitleInput").value);
+    closeAddDialog();
+    showToast("Đã lưu lên Đám mây");
+  } catch (err) {
+    showToast(err.message || "Lỗi lưu mục", true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#refreshBtn").addEventListener("click", async () => {
+  if (!state.auth?.uid) {
+    showToast("Hãy đăng nhập trước", true);
+    return;
+  }
+  const btn = $("#refreshBtn");
+  btn.disabled = true;
+  try {
+    await fetchCloudItems();
+    showToast("Đã làm mới từ Đám mây");
+  } catch (err) {
+    showToast(err.message || "Lỗi tải dữ liệu", true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#logoutBtn").addEventListener("click", () => {
+  state.auth = null;
+  state.items = [];
+  saveCachedAuth(null);
+  saveCachedItems([]);
+  render();
+  showToast("Đã đăng xuất");
+});
+
+$("#authForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#loginBtn");
+  btn.disabled = true;
+  try {
+    await signInWithEmail($("#emailInput").value, $("#passwordInput").value);
+    $("#passwordInput").value = "";
+    await fetchCloudItems();
+    showToast("Đăng nhập thành công");
+  } catch (err) {
+    showToast(err.message || "Đăng nhập thất bại", true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#dlgCloseBtn").addEventListener("click", () => $("#detailDialog").close());
+
+state.auth = loadCachedAuth();
+state.items = loadCachedItems();
+render();
+if (state.auth?.uid) {
+  fetchCloudItems().catch(() => {});
+}
+</script>
+</body>
+</html>
