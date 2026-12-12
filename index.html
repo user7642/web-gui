@@ -87,7 +87,7 @@ input[type=search]{font:400 15px inherit;font-family:inherit;color:var(--ink);ba
   <header class="hero">
     <div>
       <h1>Công cụ web-gui</h1>
-      <p class="sub" id="sub">Mọi trang trong thư mục, mở bằng một lần bấm. Quét lần cuối: 23:20:17 9/12/2026.</p>
+      <p class="sub" id="sub">Mọi trang trong thư mục, mở bằng một lần bấm. Quét lần cuối: 14:29:36 12/12/2026.</p>
     </div>
     <button class="scan" id="scan" type="button" aria-label="Quét thư mục">
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
@@ -101,7 +101,7 @@ input[type=search]{font:400 15px inherit;font-family:inherit;color:var(--ink);ba
   <div class="bar ok" id="bar" hidden=""></div>
 
   <div class="tools">
-    <h2>Trang đã quét<span id="count">10</span></h2>
+    <h2>Trang đã quét<span id="count">12</span></h2>
     <input type="search" id="q" placeholder="Tìm theo tên hoặc file" aria-label="Tìm trang">
   </div>
   <ul class="list" id="list"></ul>
@@ -115,7 +115,7 @@ const REPO_API = "https://api.github.com/repos/user7642/web-gui/contents/";
 /* Dữ liệu dưới đây được ghi cứng vào file mỗi lần bấm Scan rồi Lưu. Không sửa tay phần giữa hai dấu mốc. */
 /*DATA_START*/
 let DATA = {
- "scanned": "2026-12-09T16:20:17.112Z",
+ "scanned": "2026-12-12T07:29:36.721Z",
  "pages": [
   {
    "file": "banner-tool-ai.html",
@@ -128,6 +128,13 @@ let DATA = {
    "title": "Banner Studio – ảnh bìa sản phẩm",
    "hue": 111,
    "emoji": "🖼️"
+  },
+  {
+   "file": "cloud-clipboard.html",
+   "title": "Kho Đám Mây Clipboard",
+   "hue": 34,
+   "emoji": "🧩",
+   "img": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234b86e8'/%3E%3Cpath fill='%23ffffff' d='M22.5 18.2a4.3 4.3 0 00-4.2-3.6 5.5 5.5 0 00-10.7-1.4A3.8 3.8 0 008 20.8h14a3.2 3.2 0 00.5-6.3z'/%3E%3C/svg%3E"
   },
   {
    "file": "font-preview.html",
@@ -148,6 +155,13 @@ let DATA = {
    "hue": 46,
    "emoji": "🖼️",
    "img": "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%232563eb%22/%3E%3Cpath%20d=%22M18%2010h20l10%2010v32a4%204%200%200%201-4%204H18a4%204%200%200%201-4-4V14a4%204%200%200%201%204-4z%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M38%2010v10h10z%22%20fill=%22%23bfd3fb%22/%3E%3Crect%20x=%2220%22%20y=%2236%22%20width=%2224%22%20height=%2214%22%20rx=%222%22%20fill=%22%232563eb%22/%3E%3Ccircle%20cx=%2226%22%20cy=%2241%22%20r=%222.2%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M22%2049l6-5%204%203%204-4%206%206z%22%20fill=%22%23fff%22/%3E%3C/svg%3E"
+  },
+  {
+   "file": "pkg-manager.html",
+   "title": "Pkg Manager – Quản lý gói Arch",
+   "hue": 148,
+   "emoji": "🧩",
+   "img": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231793d1'/%3E%3Cpath d='M32 10 14 52l8-3 10-24 10 24 8 3z' fill='%23fff'/%3E%3C/svg%3E"
   },
   {
    "file": "print-preview.html",
