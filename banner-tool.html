@@ -106,6 +106,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 .btile .bnm{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btile .btag{font-size:10px;font-weight:600;color:var(--muted);background:#ececec;padding:1px 4px;border-radius:2px;flex:none}
 .btile:hover .bnm{color:var(--accent)}
+.btile.saved .bnm::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;vertical-align:1px}
 .btile .bprev{display:flex;height:10px;border-radius:2px;overflow:hidden;border:1px solid rgba(0,0,0,.1)}
 .btile .bprev i{flex:1;display:block}
 .palgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -131,6 +132,19 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 .selsub{margin-top:6px;font-weight:500;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tagchips{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .tagchips .btn.sm{height:28px;padding:0 6px;font-size:11.5px;justify-content:center}
+
+/* ===== danh sách template ===== */
+.tpladd{display:grid;grid-template-columns:1fr auto;gap:6px}
+.tpllist{display:grid;gap:5px}
+.tplrow{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:42px;padding:5px 4px 5px 8px;border:1px solid var(--line);border-radius:var(--r);background:#fafafa;cursor:pointer}
+.tplrow:hover{background:var(--hover);border-color:var(--line2)}
+.tplrow.on{background:var(--accent-bg);border-color:var(--accent)}
+.tplrow .tdot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line2);background:#fff}
+.tplrow.on .tdot{border-color:var(--accent);background:var(--accent)}
+.tplrow .tmeta{min-width:0;display:grid;gap:1px}
+.tplrow .tnm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tplrow .tsub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tplrow .acts{display:flex}.tplrow .acts .ib{width:26px;height:26px}.tplrow .acts .ib .ic{width:15px;height:15px}
 
 /* ===== danh sách lớp ===== */
 .lrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;height:40px;padding:0 4px 0 8px;border:1px solid transparent;border-radius:var(--r);cursor:pointer}
@@ -299,6 +313,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="fileRep" accept="image/*" hidden>
 <input type="file" id="fileProj" accept=".json,application/json" hidden>
+<input type="file" id="fileCfg" accept=".json,application/json" hidden>
 
 <script>
 'use strict';
@@ -693,11 +708,51 @@ function renderBadges(){
   for(const[id,el]of bdgEls)if(!present.has(id)){el.remove();bdgEls.delete(id);const f=$('#bdg-sh-'+id);if(f)f.remove()}
 }
 
+const BADGE_DEF_KEY='bannerStudio.badgeDefs1';
+const getBadgeDefs=()=>{try{const o=JSON.parse(localStorage.getItem(BADGE_DEF_KEY)||'{}');return(o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){return{}}};
+const getBadgeDef=k=>{const key=badgeMeta(k).key,o=getBadgeDefs();return(o[key]&&typeof o[key]==='object')?o[key]:null};
+function saveBadgeDef(it){
+  const meta=badgeMeta(it.style), defs=getBadgeDefs();
+  defs[meta.key]={x:r(it.x,1),y:r(it.y,1),t1:it.t1,t2:it.t2,font:it.font,bold:!!it.bold,s1:r(it.s1,1),s2:r(it.s2,1),gap:r(it.gap,1),ls1:r(it.ls1,2),ls2:r(it.ls2,2),rx:r(it.rx,1),bg1:it.bg1,bg2:it.bg2,c1:it.c1,c2:it.c2,bd:it.bd,shadow:!!it.shadow};
+  try{localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(defs));renderLeft();renderRight();
+    toast(`Đã lưu mặc định riêng cho ${meta.name} (X ${defs[meta.key].x}, Y ${defs[meta.key].y}).`);
+  }catch(e){toast('Không lưu được mặc định mẫu vào trình duyệt.')}
+}
+function resetBadgeDef(it){
+  const meta=badgeMeta(it.style), defs=getBadgeDefs();
+  delete defs[meta.key];
+  try{localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(defs))}catch(e){}
+  Object.assign(it,JSON.parse(JSON.stringify(meta.def)));
+  badgePosPreset(it,meta.pos);
+  commit();renderAll();toast(`Đã đưa ${meta.name} về mặc định gốc.`);
+}
+function switchBadgeStyle(it,v){
+  const prevMeta=badgeMeta(it.style), meta=badgeMeta(v), d=meta.def;
+  const k=clamp((+it.s1||prevMeta.def.s1)/(prevMeta.def.s1||36),.45,3);
+  it.style=meta.key;
+  it.s1=r(clamp(d.s1*k,14,120),1);
+  it.s2=r(clamp(d.s2*k,12,100),1);
+  it.gap=d.gap>0?r(clamp(d.gap*k,0,60),1):0;
+  it.ls1=d.ls1; it.ls2=d.ls2; it.rx=d.rx;
+  it.bg1=d.bg1; it.bg2=d.bg2; it.c1=d.c1; it.c2=d.c2; it.bd=d.bd; it.shadow=d.shadow;
+  let m=badgeMetrics(it);
+  if(m.w>960){
+    const f=960/m.w;
+    it.s1=r(clamp(it.s1*f,14,120),1);
+    it.s2=r(clamp(it.s2*f,12,100),1);
+    if(it.gap>0)it.gap=r(clamp(it.gap*f,0,60),1);
+    m=badgeMetrics(it);
+  }
+  it.x=r(clamp(it.x,m.w/2,1000-m.w/2),1);
+  it.y=r(clamp(it.y,0,1000-m.h),1);
+}
 function insertBadge(styleKey,pos){
-  const st=badgeMeta(styleKey);
-  const it=Object.assign({id:uid(),style:st.key,x:500,y:800,hide:false},JSON.parse(JSON.stringify(st.def)));
+  const st=badgeMeta(styleKey), saved=getBadgeDef(st.key);
+  const base=JSON.parse(JSON.stringify(saved?Object.assign({},st.def,saved):st.def));
+  const it=Object.assign({id:uid(),style:st.key,x:500,y:800,hide:false},base);
   if(!S.badges)S.badges=[];
   if(pos){const m=badgeMetrics(it);it.x=r(pos.x,1);it.y=r(pos.y-m.h/2,1)}
+  else if(saved&&typeof saved.x==='number'&&typeof saved.y==='number'){it.x=r(saved.x,1);it.y=r(saved.y,1)}
   else badgePosPreset(it,st.pos);
   S.badges.push(it);commit();renderAll();select({t:'bdg',id:it.id},true);
 }
@@ -1034,7 +1089,7 @@ function addImageFiles(files){[...files].filter(f=>f.type.startsWith('image/')).
       if(first){autoName(f.name);ensureSafeCfg();S.safeCfg.orient=im.naturalHeight>im.naturalWidth?'port':'land'}
       const off=first?0:photos().length*24;
       S.images.push(it);
-      if(wasBlank&&isTplAuto()&&getTemplate())applyTemplateData(getTemplate());
+      if(wasBlank&&isTplAuto()){const at=getActiveTemplate();if(at)applyTemplateData(at)}
       fitItem(it,first?1:.45,off);
       commit();renderAll();select({t:'img',id},true);
     };im.src=fr.result};fr.readAsDataURL(f)})}
@@ -1095,7 +1150,7 @@ function colorF(label,get,set){const c=h('input',{type:'color',value:get()}),t=h
   syncers.push(()=>{c.value=get();if(document.activeElement!==t)t.value=get()});return F(label,h('div',{class:'colorrow'},c,t))}
 function segF(opts,get,set){const w=h('div',{class:'seg'});const draw=()=>$$('button',w).forEach((b,i)=>b.classList.toggle('on',opts[i][0]===get()));
   opts.forEach(([v,lab,ic])=>w.append(h('button',{type:'button',onclick:()=>{set(v);draw();commit();renderAll()}},ic?ico(ic):null,lab)));draw();return w}
-function selF(label,opts,get,set){const s=h('select');opts.forEach(([v,l])=>s.append(h('option',{value:v},l)));s.value=get();s.addEventListener('change',()=>{set(s.value);commit();light()});return F(label,s)}
+function selF(label,opts,get,set,after){const s=h('select');opts.forEach(([v,l])=>s.append(h('option',{value:v},l)));s.value=get();s.addEventListener('change',()=>{set(s.value);commit();light();if(after)after()});return F(label,s)}
 const sec=(title,...kids)=>h('div',{class:'sec'},title?h('h4',null,title):null,...kids);
 
 /* ---------- panel PHẢI ---------- */
@@ -1179,19 +1234,18 @@ function inspSel(){const it=selItem();
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'safeLeft');commit();renderAll()}},'Dưới trái'),
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'aboveFloor');commit();renderAll()}},'Trên sàn'),
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'safeRight');commit();renderAll()}},'Dưới phải'))));
+    const hasSavedDef=!!getBadgeDef(metaCur.key);
     const stSec=sec('Kiểu & phối màu',h('div',{class:'stack'},
-      selF('Kiểu badge',BADGE_STYLES.map(s=>[s.key,`${s.name} (${s.tag})`]),()=>metaCur.key,v=>{
-        const meta=badgeMeta(v), d=meta.def;
-        it.style=v; it.s1=d.s1; it.s2=d.s2; it.gap=d.gap; it.ls1=d.ls1; it.ls2=d.ls2; it.rx=d.rx;
-        it.bg1=d.bg1; it.bg2=d.bg2; it.c1=d.c1; it.c2=d.c2; it.bd=d.bd; it.shadow=d.shadow;
-        const m=badgeMetrics(it); it.x=r(clamp(it.x,m.w/2,1000-m.w/2),1); it.y=r(clamp(it.y,0,1000-m.h),1);
-        renderRight();
-      }),
+      selF('Kiểu badge (giữ nguyên cỡ & vị trí)',BADGE_STYLES.map(s=>[s.key,`${s.name} (${s.tag})`]),()=>metaCur.key,v=>switchBadgeStyle(it,v),()=>renderAll()),
       F('Phối màu nhanh (1 chạm)',h('div',{class:'palgrid'},...BADGE_PALETTES.map(p=>
         h('button',{type:'button',class:'palbtn',onclick:()=>{applyBadgePalette(it,p);commit();renderAll()}},
           h('div',{class:'sws'},h('i',{style:'background:'+p.bg1}),h('i',{style:'background:'+p.bg2}),h('i',{style:'background:'+p.bd})),
           h('span',null,p.name))
-      )))));
+      ))),
+      h('div',{class:'btnrow'},
+        h('button',{type:'button',class:'btn sm ghost',onclick:()=>saveBadgeDef(it)},ico('save'),'Lưu mặc định mẫu này'),
+        hasSavedDef?h('button',{type:'button',class:'btn sm danger',title:'Xóa mặc định đã lưu và đưa mẫu này về gốc',onclick:()=>resetBadgeDef(it)},'Về gốc'):null),
+      hasSavedDef?h('p',{class:'hint'},`Đã lưu chuẩn vị trí & kích thước riêng cho ${metaCur.name} (tự áp khi chèn từ cột trái).`):null));
     const cntSec=sec('Nội dung',h('div',{class:'stack'},
       txtF('Cụm 1 (chính)',()=>it.t1,v=>it.t1=v),
       txtF('Cụm 2 (phụ)',()=>it.t2,v=>it.t2=v),
@@ -1240,21 +1294,45 @@ function inspSel(){const it=selItem();
   const pos=sec('Vị trí',h('div',{class:'grid2'},numF('X',()=>it.x,v=>it.x=v),numF('Y (mép trên)',()=>it.y,v=>it.y=v)));
   return[hd,t,st,pos]}
 
-/* ---------- Khung bìa mặc định (Template cục bộ) ---------- */
-const TPL_KEY='bannerStudio.tpl1', TPL_AUTO_KEY='bannerStudio.tplAuto';
-const getTemplate=()=>{try{return JSON.parse(localStorage.getItem(TPL_KEY)||'null')}catch(e){return null}};
+/* ---------- Template (lưu nhiều mẫu, chọn 1 mẫu Active làm mặc định) ---------- */
+const TPL_OLD_KEY='bannerStudio.tpl1', TPLS_KEY='bannerStudio.tpls1', TPL_AUTO_KEY='bannerStudio.tplAuto';
+function getTplStore(){
+  try{
+    const raw=localStorage.getItem(TPLS_KEY);
+    if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.list))return{activeId:o.activeId||o.list[0]?.id||null,list:o.list}}
+    const old=JSON.parse(localStorage.getItem(TPL_OLD_KEY)||'null');
+    if(old&&typeof old==='object'){
+      const item=Object.assign({id:uid(),name:'Mẫu mặc định cũ'},old);
+      const st={activeId:item.id,list:[item]};
+      localStorage.setItem(TPLS_KEY,JSON.stringify(st));localStorage.removeItem(TPL_OLD_KEY);
+      return st;
+    }
+  }catch(e){}
+  return{activeId:null,list:[]};
+}
+function saveTplStore(st){try{localStorage.setItem(TPLS_KEY,JSON.stringify(st));return true}catch(e){return false}}
+function getActiveTemplate(){const st=getTplStore();return st.list.find(x=>x.id===st.activeId)||st.list[0]||null}
 const isTplAuto=()=>{try{return localStorage.getItem(TPL_AUTO_KEY)==='1'}catch(e){return false}};
 function setTplAuto(v){try{localStorage.setItem(TPL_AUTO_KEY,v?'1':'0')}catch(e){}}
-function saveTemplate(){
-  const tpl={
-    bg:S.bg,
-    badges:JSON.parse(JSON.stringify(S.badges||[])),
-    texts:JSON.parse(JSON.stringify(S.texts||[])),
-    logos:S.images.filter(i=>i.logo).map(({x,y,w,h,lock,over,hide})=>({x,y,w,h,lock,over,hide}))
-  };
-  try{localStorage.setItem(TPL_KEY,JSON.stringify(tpl));renderRight();
-    toast(`Đã lưu khung mặc định (${tpl.badges.length} badge, ${tpl.texts.length} chữ/nhãn, ${tpl.logos.length} logo).`);
-  }catch(e){toast('Không lưu được khung vào trình duyệt.')}
+function captureTemplateSnapshot(){return{
+  bg:S.bg,
+  badges:JSON.parse(JSON.stringify(S.badges||[])),
+  texts:JSON.parse(JSON.stringify(S.texts||[])),
+  logos:S.images.filter(i=>i.logo).map(({x,y,w,h,lock,over,hide})=>({x,y,w,h,lock,over,hide}))
+}}
+function suggestTemplateName(){
+  const b=(S.badges||[]).find(x=>!x.hide)||S.badges?.[0];
+  const o=imgOrient();
+  const dir=(o==='port'||(!o&&S.safeCfg?.orient==='port'))?'Dọc':o==='sq'?'Vuông':'Ngang';
+  return (b?badgeMeta(b.style).name:'Khung bìa')+' · '+dir;
+}
+function addTemplate(rawName){
+  const nm=String(rawName||'').trim()||suggestTemplateName();
+  const st=getTplStore(), snap=captureTemplateSnapshot();
+  const item=Object.assign({id:uid(),name:nm},snap);
+  st.list.push(item); st.activeId=item.id;
+  if(saveTplStore(st)){renderRight();toast(`Đã lưu Template “${nm}” và đặt làm mặc định.`)}
+  else toast('Không lưu được Template vào trình duyệt.');
 }
 function applyTemplateData(tpl){
   if(!tpl)return;
@@ -1262,36 +1340,88 @@ function applyTemplateData(tpl){
   S.badges=(tpl.badges||[]).map(b=>Object.assign(JSON.parse(JSON.stringify(b)),{id:uid()}));
   S.texts=(tpl.texts||[]).map(t=>Object.assign(JSON.parse(JSON.stringify(t)),{id:uid()}));
   const m=getLogo();
-  if(m&&tpl.logos&&tpl.logos.length){
+  if(Array.isArray(tpl.logos)&&(tpl.logos.length===0||m)){
     S.images=S.images.filter(i=>!i.logo);
-    tpl.logos.forEach(lg=>{
+    if(m)tpl.logos.forEach(lg=>{
       const id=uid();STORE.set(id,{...m});
       S.images.push(Object.assign({id,name:'Logo TVD-Store',logo:true,sh:{on:false,blur:9,off:8,op:55},over:true,hide:false},lg));
     });
   }
 }
-function applyTemplate(){
-  const tpl=getTemplate();if(!tpl){toast('Chưa có khung mặc định nào được lưu.');return}
-  applyTemplateData(tpl);commit();renderAll();toast('Đã áp dụng khung bìa mặc định.');
+function activateTemplate(id){
+  const st=getTplStore(), tpl=st.list.find(x=>x.id===id);if(!tpl)return;
+  st.activeId=tpl.id; saveTplStore(st);
+  applyTemplateData(tpl); commit(); renderAll();
+  toast(`Đang dùng Template “${tpl.name}” làm mặc định.`);
 }
-function clearTemplate(){
-  try{localStorage.removeItem(TPL_KEY);localStorage.removeItem(TPL_AUTO_KEY)}catch(e){}
-  renderRight();toast('Đã xóa khung bìa mặc định.');
+function overwriteTemplate(id){
+  const st=getTplStore(), idx=st.list.findIndex(x=>x.id===id);if(idx<0)return;
+  const old=st.list[idx];
+  st.list[idx]=Object.assign({id:old.id,name:old.name},captureTemplateSnapshot());
+  if(saveTplStore(st)){renderRight();toast(`Đã cập nhật đè Template “${old.name}”.`)}
+  else toast('Không cập nhật được Template.');
+}
+function deleteTemplate(id){
+  const st=getTplStore(), idx=st.list.findIndex(x=>x.id===id);if(idx<0)return;
+  const [gone]=st.list.splice(idx,1);
+  if(st.activeId===id)st.activeId=st.list[0]?.id||null;
+  if(!st.list.length)setTplAuto(false);
+  saveTplStore(st); renderRight();
+  toast(`Đã xóa Template “${gone.name}”.`);
+}
+function exportSettings(){
+  let loupe=null, safeCfg=null;
+  try{loupe=JSON.parse(localStorage.getItem('bannerStudio.loupe2')||'null')}catch(e){}
+  try{safeCfg=JSON.parse(localStorage.getItem('bannerStudio.safeCfg1')||'null')}catch(e){}
+  const data={type:'bannerStudioSettings',v:1,badgeDefs:getBadgeDefs(),templates:getTplStore(),tplAuto:isTplAuto(),logo:getLogo(),loupe,safeCfg};
+  dl(new Blob([JSON.stringify(data)],{type:'application/json'}),'banner-studio-cai-dat.json');
+  toast('Đã xuất file sao lưu cài đặt (.json).');
+}
+function importSettings(f){
+  if(!f)return;
+  const fr=new FileReader();
+  fr.onerror=()=>toast('Không đọc được tập tin cài đặt.');
+  fr.onload=()=>{try{
+    const o=JSON.parse(fr.result);
+    if(!o||o.type!=='bannerStudioSettings')throw new Error('bad');
+    if(o.badgeDefs&&typeof o.badgeDefs==='object'&&!Array.isArray(o.badgeDefs))localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(o.badgeDefs));
+    if(o.templates&&Array.isArray(o.templates.list))localStorage.setItem(TPLS_KEY,JSON.stringify({activeId:o.templates.activeId||o.templates.list[0]?.id||null,list:o.templates.list}));
+    if(typeof o.tplAuto==='boolean')setTplAuto(o.tplAuto);
+    if(o.logo&&o.logo.src){logoMem=o.logo;try{localStorage.setItem(LOGO_KEY,JSON.stringify(o.logo))}catch(e){}}
+    if(o.loupe&&typeof o.loupe==='object')localStorage.setItem('bannerStudio.loupe2',JSON.stringify(o.loupe));
+    if(o.safeCfg&&typeof o.safeCfg==='object')localStorage.setItem('bannerStudio.safeCfg1',JSON.stringify(o.safeCfg));
+    loadPrefs(); renderAll();
+    const nb=Object.keys(getBadgeDefs()).length, nt=getTplStore().list.length;
+    toast(`Đã nạp cài đặt (${nb} chuẩn badge, ${nt} Template).`);
+  }catch(err){toast('Tập tin cài đặt không hợp lệ.')}};
+  fr.readAsText(f);
 }
 
 function inspDoc(){
   const o=sec('Nền',h('div',{class:'stack'},colorF('Màu nền doc',()=>S.bg,v=>S.bg=v)));
-  const tpl=getTemplate();
-  const tplSummary=tpl?`Đang lưu: ${(tpl.badges||[]).length} badge · ${(tpl.texts||[]).length} chữ/nhãn · ${(tpl.logos||[]).length} logo.`:'Chưa lưu khung mặc định. Hãy sắp sẵn Badge + Logo + Nhãn khổ rồi bấm Lưu.';
-  const tf=sec('Khung bìa mặc định',h('div',{class:'stack'},
-    h('button',{class:'btn sm ghost full',type:'button',onclick:saveTemplate},ico('save'),'Lưu khung hiện tại làm mặc định'),
-    tpl?h('div',{class:'btnrow'},
-      h('button',{class:'btn sm ghost',type:'button',onclick:applyTemplate},'Áp dụng khung'),
-      h('button',{class:'btn sm danger',type:'button',onclick:clearTemplate},'Xóa khung')):null,
-    tpl?switchF('Tự áp khung khi kéo ảnh mới vào canvas trống',isTplAuto,setTplAuto):null,
-    h('p',{class:'hint'},tplSummary)));
-  const pj=sec('Dự án (.json)',h('div',{class:'btnrow'},h('button',{class:'btn sm ghost',onclick:saveProject},ico('save'),'Lưu dự án'),h('button',{class:'btn sm ghost',onclick:()=>$('#fileProj').click()},ico('folder'),'Mở dự án')),
-    h('p',{class:'hint',style:'margin-top:8px'},'Logo, khung mặc định và cài đặt kính lúp tự lưu trong trình duyệt. Ảnh sản phẩm chỉ lưu kèm khi bạn bấm “Lưu dự án”.'));
+  const st=getTplStore(), activeId=st.activeId||st.list[0]?.id||null;
+  const nmInp=h('input',{type:'text',placeholder:suggestTemplateName(),maxlength:48,spellcheck:'false','aria-label':'Tên Template mới'});
+  nmInp.addEventListener('keydown',e=>{if(e.key==='Enter'){addTemplate(nmInp.value);nmInp.value=''}});
+  const addRow=h('div',{class:'tpladd'},nmInp,h('button',{class:'btn sm ghost',type:'button',onclick:()=>{addTemplate(nmInp.value);nmInp.value=''}},ico('save'),'Lưu'));
+  const listEl=st.list.length?h('div',{class:'tpllist'},...st.list.map(tpl=>{
+    const on=tpl.id===activeId;
+    const sub=`${(tpl.badges||[]).length} badge · ${(tpl.texts||[]).length} chữ/nhãn · ${(tpl.logos||[]).length} logo`;
+    return h('div',{class:'tplrow'+(on?' on':''),title:on?'Template mặc định đang kích hoạt — bấm để áp lại lên canvas':'Bấm để đặt làm mặc định và áp lên canvas',onclick:()=>activateTemplate(tpl.id)},
+      h('span',{class:'tdot'}),
+      h('div',{class:'tmeta'},h('span',{class:'tnm'},tpl.name),h('span',{class:'tsub'},sub)),
+      h('div',{class:'acts'},
+        ibtn('save','Cập nhật đè bằng canvas hiện tại',ev=>{ev.stopPropagation();overwriteTemplate(tpl.id)}),
+        ibtn('trash','Xóa Template',ev=>{ev.stopPropagation();deleteTemplate(tpl.id)},'danger tip-l')));
+  })):h('p',{class:'hint'},'Chưa có Template nào. Hãy sắp sẵn Badge + Logo + Nhãn khổ rồi gõ tên ngắn và bấm Lưu.');
+  const tf=sec('Template',h('div',{class:'stack'},
+    addRow,
+    listEl,
+    st.list.length?switchF('Tự áp Template đang chọn khi kéo ảnh mới vào canvas trống',isTplAuto,setTplAuto):null,
+    st.list.length?h('p',{class:'hint'},'Bấm vào tên Template để đặt làm mặc định và áp ngay lên canvas. Các chuẩn lưu riêng từng Badge ở tab Mục chọn hoạt động độc lập.'):null));
+  const pj=sec('Dự án & Cài đặt (.json)',h('div',{class:'stack'},
+    h('div',{class:'btnrow'},h('button',{class:'btn sm ghost',onclick:saveProject},ico('save'),'Lưu dự án'),h('button',{class:'btn sm ghost',onclick:()=>$('#fileProj').click()},ico('folder'),'Mở dự án')),
+    h('div',{class:'btnrow'},h('button',{class:'btn sm ghost',onclick:exportSettings},ico('download'),'Sao lưu cài đặt'),h('button',{class:'btn sm ghost',onclick:()=>$('#fileCfg').click()},ico('folder'),'Nạp cài đặt')),
+    h('p',{class:'hint'},'Template, chuẩn riêng từng Badge, Logo và Kính lúp tự lưu trong trình duyệt. Dùng “Sao lưu cài đặt” để cất dự phòng khi đổi máy hoặc xóa dữ liệu trình duyệt.')));
   return[o,tf,pj]}
 
 /* ---------- panel TRÁI ---------- */
@@ -1300,7 +1430,7 @@ $('#ltabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t){ltab=t
 function renderLeft(){$$('#ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ltab));const b=$('#lbody');b.replaceChildren();
   if(ltab==='blocks')b.append(...leftBlocks());else b.append(...leftLayers())}
 function tile(ic,label,fn,drag,cls=''){return h('button',{class:'tile '+cls,type:'button',onclick:fn,...(drag?{draggable:'true',ondragstart:e=>{e.dataTransfer.setData('text/x-block',drag);e.dataTransfer.effectAllowed='copy'}}:{})},ico(ic),label)}
-function badgeTile(st){const d=st.def;return h('button',{class:'btile',type:'button',title:`${st.name} (${st.tag}) — bấm đặt độc lập hoặc kéo thả`,
+function badgeTile(st){const saved=getBadgeDef(st.key), d=saved||st.def;return h('button',{class:'btile'+(saved?' saved':''),type:'button',title:`${st.name} (${st.tag})${saved?' · Đã lưu vị trí & cỡ riêng':''} — bấm đặt độc lập hoặc kéo thả`,
   onclick:()=>insertBadge(st.key),draggable:'true',ondragstart:e=>{e.dataTransfer.setData('text/x-block','bdg:'+st.key);e.dataTransfer.effectAllowed='copy'}},
   h('div',{class:'btop'},h('span',{class:'bnm'},st.name),h('span',{class:'btag'},st.tag)),
   h('div',{class:'bprev'},h('i',{style:'background:'+d.bg1+';flex:2'}),h('i',{style:'background:'+d.bg2}),h('i',{style:'background:'+d.c2})))}
@@ -1391,6 +1521,7 @@ $('#fileImg').addEventListener('change',e=>{addImageFiles(e.target.files);e.targ
 $('#fileRep').addEventListener('change',e=>{const f=e.target.files[0];if(f&&repTargetId)replaceImageFile(f,repTargetId);repTargetId=null;e.target.value=''});
 function saveProject(){const used={};S.images.forEach(i=>{const st=STORE.get(i.id);if(st)used[i.id]=st});
   dl(new Blob([JSON.stringify({v:1,S,store:used})],{type:'application/json'}),fname()+'.json')}
+$('#fileCfg').addEventListener('change',e=>{const f=e.target.files[0];if(f)importSettings(f);e.target.value=''});
 $('#fileProj').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();
   fr.onerror=()=>toast('Không đọc được tập tin dự án.');
   fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||typeof o!=='object'||!o.S||typeof o.S!=='object')throw new Error('bad');
@@ -1458,7 +1589,7 @@ function renderAll(){renderCanvas();renderLeft();renderRight();
 loadPrefs();
 (async()=>{try{await Promise.all([document.fonts.load('800 20px RCEmb','AaĐđ'),document.fonts.load('800 20px RCEmb','ẤỆƯỢ')])}catch(e){}
   hist=[];hpos=-1;commit();renderAll();layoutStage();document.fonts.addEventListener('loadingdone',()=>{renderBadges();renderTexts();updateSel()})})();
-window.__bs={get S(){return S},addImageFiles,replaceImageFile,insertBadge,insertZone,fitItem,fitCanvas,toggleSafe,photoGuideBox,pruneStore,saveTemplate,applyTemplate,BADGE_STYLES,ZONE_COLORS,raster,svgString,STORE};
+window.__bs={get S(){return S},addImageFiles,replaceImageFile,insertBadge,switchBadgeStyle,saveBadgeDef,resetBadgeDef,getBadgeDefs,insertZone,fitItem,fitCanvas,toggleSafe,photoGuideBox,pruneStore,getTplStore,addTemplate,activateTemplate,overwriteTemplate,deleteTemplate,exportSettings,BADGE_STYLES,ZONE_COLORS,raster,svgString,STORE};
 </script>
 </body>
 </html>
