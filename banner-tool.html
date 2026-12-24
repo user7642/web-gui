@@ -19,7 +19,7 @@ button{cursor:pointer}
 
 /* ===== khung chính: lưới cố định, không đổi khi bật tắt phần tử ===== */
 #app{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);grid-template-rows:var(--top) minmax(0,1fr);height:100vh}
-#top{grid-column:1/-1;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);align-items:center;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+#top{grid-column:1/-1;display:grid;grid-template-columns:minmax(var(--lw),1fr) auto minmax(var(--rw),1fr);align-items:center;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
 #topL{display:flex;align-items:center;height:100%}
 #brand{width:var(--top);height:var(--top);background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-.5px;flex:none}
 #topL .tools{display:flex;gap:2px;padding-left:8px}
@@ -147,9 +147,27 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 .tplrow .acts{display:flex}.tplrow .acts .ib{width:26px;height:26px}.tplrow .acts .ib .ic{width:15px;height:15px}
 
 /* ===== đồng bộ cloud ===== */
+.cdot{display:none;width:8px;height:8px;border-radius:50%;flex:none}
+.cdot.ok{display:inline-block;background:#1e9e4a}
+.cdot.diff{display:inline-block;background:#e59b00}
+.cdot.busy{display:inline-block;background:var(--accent)}
+.tabs button .cdot{margin-left:6px;vertical-align:1px}
+#bCloud .cdot{position:absolute;top:6px;right:6px;width:8px;height:8px;box-shadow:0 0 0 2px var(--bg)}
 .cloudhd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:#fafafa}
 .cloudhd .cmail{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cloudhd .btn.sm{height:26px;padding:0 8px;font-size:11.5px;flex:none}
+.cloudbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cloudbar .ib{width:100%;height:34px;border:1px solid var(--line2);background:#fff;border-radius:var(--r)}
+.cloudbar .ib:hover:not(:disabled){border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.cloudbar .ib .ic{width:17px;height:17px}
+.cloudst{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.45;color:var(--muted)}
+.cloudst .cdot{margin-top:4px}
+.clouddiff{border:1px solid var(--line);border-radius:var(--r);background:#fafafa;padding:8px 10px;max-height:220px;overflow-y:auto;display:grid;gap:8px;font-size:11.5px;line-height:1.45}
+.clouddiff .cdsec b{display:block;color:var(--ink);margin-bottom:3px}
+.clouddiff ul,.cdiff-list{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.clouddiff li,.cdiff-list li{display:flex;gap:6px;align-items:baseline;word-break:break-word}
+.cd-add{color:#15803d;font-weight:700}.cd-upd{color:#b45309;font-weight:700}.cd-del{color:var(--danger);font-weight:700}
+.sec.flash{outline:2px solid var(--accent);outline-offset:4px;border-radius:2px}
 
 /* ===== danh sách lớp ===== */
 .lrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;height:40px;padding:0 4px 0 8px;border:1px solid transparent;border-radius:var(--r);cursor:pointer}
@@ -206,6 +224,14 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 #modal figure{margin:0;display:grid;gap:6px}
 #modal figcaption{font-size:12px;color:var(--muted)}
 #modal canvas{display:block;border:1px solid var(--line)}
+#cmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:70}
+#cmodal.on{display:grid}
+#cmodal .card{background:#fff;border-radius:4px;padding:18px;width:min(460px,92vw);max-height:86vh;display:grid;gap:12px;box-shadow:0 12px 36px rgba(0,0,0,.22)}
+#cmodal h3{margin:0;font-size:15px}
+#cmodal .csub{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+#cmodal .cbox{border:1px solid var(--line);border-radius:var(--r);background:#fafafa;padding:10px 12px;max-height:46vh;overflow-y:auto;display:grid;gap:10px;font-size:12.5px;line-height:1.45}
+#cmodal .cbox b{display:block;font-size:12px;color:var(--ink);margin-bottom:4px}
+#cmodal footer{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -232,6 +258,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7.5v5M7.5 10h5"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.5 19h11a4 4 0 00.7-7.9A5.5 5.5 0 007.4 9.5 3.8 3.8 0 006.5 19z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-ah" viewBox="0 0 24 24"><path d="M12 3v18M6 7h12v4H6zM8 14h8v4H8z"/></symbol>
 <symbol id="i-av" viewBox="0 0 24 24"><path d="M3 12h18M7 6h4v12H7zM14 8h4v8h-4z"/></symbol>
@@ -265,6 +293,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
       <span class="shape" id="shape" title="Tỉ lệ của ảnh sản phẩm đầu tiên" hidden><svg class="ic"><use id="shapeIc" href="#i-land"/></svg><span id="shapeTx"></span></span>
     </div>
     <div id="topR">
+      <button type="button" class="ib" id="bCloud" data-tip="Đồng bộ Cloud (tvd-hub)"><svg class="ic"><use href="#i-cloud"/></svg><i id="cloudDot" class="cdot"></i></button>
       <button type="button" class="ib" id="bSafe" data-tip="Hiển thị vùng (sàn che, an toàn, đặt ảnh)"><svg class="ic"><use href="#i-shield"/></svg></button>
       <button type="button" class="ib" id="bThumb" data-tip="Xem thử thu nhỏ 340px"><svg class="ic"><use href="#i-phone"/></svg></button>
       <button type="button" class="ib" id="bLoupe" data-tip="Kính lúp phóng to (K · có lưu ảnh)"><svg class="ic"><use href="#i-zoom"/></svg></button>
@@ -308,7 +337,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 
   <aside id="right" class="panel">
     <div class="tabs" id="rtabs">
-      <button type="button" data-t="sel" class="on">Mục chọn</button><button type="button" data-t="doc">Doc</button>
+      <button type="button" data-t="sel" class="on">Mục chọn</button><button type="button" data-t="doc">Doc<i id="docDot" class="cdot"></i></button>
     </div>
     <div class="pbody" id="rbody"></div>
   </aside>
@@ -316,6 +345,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 
 <div id="toast"><span id="toastTx"></span><button type="button" id="toastBtn" style="display:none"></button></div>
 <div id="modal"><div class="card"><header><h3>Xem thử ảnh thu nhỏ (như trong danh sách sản phẩm)</h3><button type="button" class="ib" id="mClose"><svg class="ic"><use href="#i-x"/></svg></button></header><div class="imgs" id="mImgs"></div><p class="hint">Ảnh được thu còn ~340px rồi nén JPEG chất lượng thấp, giống cách sàn hiển thị trong kết quả tìm kiếm. Nếu dòng chữ nhỏ nhất đọc không nổi ở đây thì nên tăng cỡ chữ.</p></div></div>
+<div id="cmodal"><div class="card"><h3 id="cmTitle"></h3><p class="csub" id="cmSub"></p><div class="cbox" id="cmBox"></div><footer><button type="button" class="btn sm ghost" id="cmCancel">Hủy</button><button type="button" class="btn sm primary" id="cmOk">Đồng ý</button></footer></div></div>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="fileRep" accept="image/*" hidden>
 <input type="file" id="fileProj" accept=".json,application/json" hidden>
@@ -382,8 +412,13 @@ function afterRestore(){if(!S.badges)S.badges=[];if(!S.zones)S.zones=[];ensureSa
   if(sel){if(sel.t==='lens'){if(!S.loupe.on)sel=null}else if(sel.t==='safe'){if(!S.safe)sel=null}else if(!arrOf(sel.t).some(i=>i.id===sel.id))sel=null}
   updUndo();renderAll();persist()}
 function persist(){try{const L=S.loupe,C=S.safeCfg||defaultSafeCfg();
-  localStorage.setItem('bannerStudio.loupe2',JSON.stringify({r:L.r,k:L.k,shape:L.shape,bw:L.bw,col:L.col,shadow:L.shadow,handle:L.handle,link:L.link,safe:L.safe}));
-  localStorage.setItem('bannerStudio.safeCfg1',JSON.stringify({floor:C.floor,safe:C.safe,photo:C.photo,orient:C.orient,maybe:C.maybe}))}catch(e){}}
+  const sL=JSON.stringify({r:L.r,k:L.k,shape:L.shape,bw:L.bw,col:L.col,shadow:L.shadow,handle:L.handle,link:L.link,safe:L.safe});
+  const sC=JSON.stringify({floor:C.floor,safe:C.safe,photo:C.photo,orient:C.orient,maybe:C.maybe});
+  const prevL=localStorage.getItem('bannerStudio.loupe2'), prevC=localStorage.getItem('bannerStudio.safeCfg1');
+  localStorage.setItem('bannerStudio.loupe2',sL);
+  localStorage.setItem('bannerStudio.safeCfg1',sC);
+  if((prevL!==null&&prevL!==sL)||(prevC!==null&&prevC!==sC))markLocalSettingsChanged();
+}catch(e){}}
 function loadPrefs(){try{const o=JSON.parse(localStorage.getItem('bannerStudio.loupe2')||'null');if(o)Object.assign(S.loupe,o,{on:false,placed:false});
   const c=JSON.parse(localStorage.getItem('bannerStudio.safeCfg1')||'null');if(c)Object.assign(S.safeCfg,c,{exp:false})}catch(e){}}
 
@@ -719,8 +754,8 @@ const getBadgeDefs=()=>{try{const o=JSON.parse(localStorage.getItem(BADGE_DEF_KE
 const getBadgeDef=k=>{const key=badgeMeta(k).key,o=getBadgeDefs();return(o[key]&&typeof o[key]==='object')?o[key]:null};
 function saveBadgeDef(it){
   const meta=badgeMeta(it.style), defs=getBadgeDefs();
-  defs[meta.key]={x:r(it.x,1),y:r(it.y,1),t1:it.t1,t2:it.t2,font:it.font,bold:!!it.bold,s1:r(it.s1,1),s2:r(it.s2,1),gap:r(it.gap,1),ls1:r(it.ls1,2),ls2:r(it.ls2,2),rx:r(it.rx,1),bg1:it.bg1,bg2:it.bg2,c1:it.c1,c2:it.c2,bd:it.bd,shadow:!!it.shadow};
-  try{localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(defs));renderLeft();renderRight();
+  defs[meta.key]={x:r(it.x,1),y:r(it.y,1),t1:it.t1,t2:it.t2,font:it.font,bold:!!it.bold,s1:r(it.s1,1),s2:r(it.s2,1),gap:r(it.gap,1),ls1:r(it.ls1,2),ls2:r(it.ls2,2),rx:r(it.rx,1),bg1:it.bg1,bg2:it.bg2,c1:it.c1,c2:it.c2,bd:it.bd,shadow:!!it.shadow,updatedAt:new Date().toISOString()};
+  try{localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(defs));markLocalSettingsChanged();renderLeft();renderRight();
     toast(`Đã lưu mặc định riêng cho ${meta.name} (X ${defs[meta.key].x}, Y ${defs[meta.key].y}).`);
   }catch(e){toast('Không lưu được mặc định mẫu vào trình duyệt.')}
 }
@@ -728,6 +763,7 @@ function resetBadgeDef(it){
   const meta=badgeMeta(it.style), defs=getBadgeDefs();
   delete defs[meta.key];
   try{localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(defs))}catch(e){}
+  markLocalSettingsChanged();
   Object.assign(it,JSON.parse(JSON.stringify(meta.def)));
   badgePosPreset(it,meta.pos);
   commit();renderAll();toast(`Đã đưa ${meta.name} về mặc định gốc.`);
@@ -979,7 +1015,12 @@ function onMove(e){if(!drag)return;const p=docPt(e),dx=p.x-drag.p0.x,dy=p.y-drag
 function onUp(){clearGuides();if(drag&&drag.moved){commit();renderLayers();if(sel?.t==='bdg'&&S.safe)renderSafe()}drag=null;$('#hit').style.cursor=''}
 ['#hit','#selbox'].forEach(s=>{$(s).addEventListener('pointermove',onMove);$(s).addEventListener('pointerup',onUp);$(s).addEventListener('pointercancel',onUp)});
 $('#hit').addEventListener('dblclick',e=>{const hit=hitTest(docPt(e));if(hit&&(hit.t==='txt'||hit.t==='bdg')){renderRight('sel');const inp=$('#rbody textarea, #rbody input[type=text]');if(inp){inp.focus();inp.select()}}});
-document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase(),typing=['input','textarea','select'].includes(tag);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('#cmodal').classList.contains('on')){e.preventDefault();closeConfirm(false);return}
+    if($('#modal').classList.contains('on')){e.preventDefault();$('#modal').classList.remove('on');return}
+  }
+  const tag=(e.target.tagName||'').toLowerCase(),typing=['input','textarea','select'].includes(tag);
   if((e.ctrlKey||e.metaKey)&&!typing){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(k==='y'){e.preventDefault();redo();return}if(k==='d'&&sel){e.preventDefault();dupSel();return}}
   if(typing)return;if(loupeKeys(e))return;const it=selItem();if(!it)return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delSel();return}
@@ -1084,41 +1125,78 @@ function inspSafe(){
   return[hd,visSec,phSec,expSec].filter(Boolean)}
 
 /* ---------- thao tác chung ---------- */
-function addImageFiles(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{const fr=new FileReader();
-  fr.onerror=()=>toast('Không đọc được tập tin ảnh: '+f.name);
-  fr.onload=()=>{const im=new Image();
-    im.onerror=()=>toast('Tập tin ảnh bị lỗi hoặc không hợp lệ: '+f.name);
-    im.onload=()=>{
-      const id=uid();STORE.set(id,{src:fr.result,nw:im.naturalWidth,nh:im.naturalHeight,name:f.name});
-      const it={id,name:f.name.replace(/\.[^.]+$/,''),x:0,y:0,w:100,h:100,lock:true,sh:{on:true,blur:9,off:8,op:55},over:false,hide:false};
-      const first=!photos().length, wasBlank=first&&!S.badges.length&&!S.texts.length;
-      if(first){autoName(f.name);ensureSafeCfg();S.safeCfg.orient=im.naturalHeight>im.naturalWidth?'port':'land'}
-      const off=first?0:photos().length*24;
-      S.images.push(it);
-      if(wasBlank&&isTplAuto()){const at=getActiveTemplate();if(at)applyTemplateData(at)}
-      fitItem(it,first?1:.45,off);
-      commit();renderAll();select({t:'img',id},true);
-    };im.src=fr.result};fr.readAsDataURL(f)})}
+const IMG_MAX_DIM=2200, IMG_HEAVY_BYTES=1200000;
+function readFileAsDataUrl(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('read'));fr.onload=()=>res(fr.result);fr.readAsDataURL(f)})}
+function prepareImageFile(f,keepOrig=false){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(f), im=new Image();
+    const clean=()=>URL.revokeObjectURL(url);
+    im.onerror=()=>{clean();rej(new Error('decode'))};
+    im.onload=async()=>{
+      const ow=im.naturalWidth, oh=im.naturalHeight;
+      try{
+        const isSvg=f.type==='image/svg+xml';
+        const needResize=!keepOrig&&!isSvg&&Math.max(ow,oh)>IMG_MAX_DIM;
+        const isHeavy=!keepOrig&&!isSvg&&f.size>IMG_HEAVY_BYTES;
+        if(!needResize&&!isHeavy){
+          const src=await readFileAsDataUrl(f);
+          clean();res({src,nw:ow,nh:oh,ow,oh,optimized:false,kb:Math.round(f.size/1024)});return;
+        }
+        const sc=needResize?(IMG_MAX_DIM/Math.max(ow,oh)):1;
+        const nw=Math.max(1,Math.round(ow*sc)), nh=Math.max(1,Math.round(oh*sc));
+        const cv=document.createElement('canvas');cv.width=nw;cv.height=nh;
+        const ctx=cv.getContext('2d');
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        ctx.drawImage(im,0,0,nw,nh);
+        let src=cv.toDataURL('image/webp',.92);
+        if(!src.startsWith('data:image/webp')){
+          src=(f.type==='image/jpeg')?cv.toDataURL('image/jpeg',.92):cv.toDataURL('image/png');
+        }
+        const estBytes=Math.round((src.length-src.indexOf(',')-1)*.75);
+        if(!needResize&&estBytes>=f.size*.95){
+          const origSrc=await readFileAsDataUrl(f);
+          clean();res({src:origSrc,nw:ow,nh:oh,ow,oh,optimized:false,kb:Math.round(f.size/1024)});return;
+        }
+        clean();res({src,nw,nh,ow,oh,optimized:true,kb:Math.max(1,Math.round(estBytes/1024))});
+      }catch(err){clean();rej(err)}
+    };
+    im.src=url;
+  });
+}
+function addImageFiles(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(async f=>{
+  try{
+    const d=await prepareImageFile(f,false);
+    const id=uid();STORE.set(id,{src:d.src,nw:d.nw,nh:d.nh,name:f.name});
+    const it={id,name:f.name.replace(/\.[^.]+$/,''),x:0,y:0,w:100,h:100,lock:true,sh:{on:true,blur:9,off:8,op:55},over:false,hide:false};
+    const first=!photos().length, wasBlank=first&&!S.badges.length&&!S.texts.length;
+    if(first){autoName(f.name);ensureSafeCfg();S.safeCfg.orient=d.nh>d.nw?'port':'land'}
+    const off=first?0:photos().length*24;
+    S.images.push(it);
+    if(wasBlank&&isTplAuto()){const at=getActiveTemplate();if(at)applyTemplateData(at)}
+    fitItem(it,first?1:.45,off);
+    commit();renderAll();select({t:'img',id},true);
+    if(d.optimized)toast(`Đã tối ưu ảnh (${d.ow}×${d.oh} → ${d.nw}×${d.nh} px · ~${d.kb} KB).`);
+  }catch(err){toast(err?.message==='decode'?'Tập tin ảnh bị lỗi hoặc không hợp lệ: '+f.name:'Không đọc được tập tin ảnh: '+f.name)}
+})}
 let repTargetId=null;
 function startReplaceImg(id){repTargetId=id;$('#fileRep').click()}
-function replaceImageFile(f,targetId){if(!f||!f.type.startsWith('image/'))return;
+async function replaceImageFile(f,targetId){if(!f||!f.type.startsWith('image/'))return;
   const it=S.images.find(x=>x.id===targetId);if(!it)return;
-  const fr=new FileReader();
-  fr.onerror=()=>toast('Không đọc được tập tin ảnh: '+f.name);
-  fr.onload=()=>{const im=new Image();
-    im.onerror=()=>toast('Tập tin ảnh bị lỗi hoặc không hợp lệ: '+f.name);
-    im.onload=()=>{
-      const newId=uid(), nw=im.naturalWidth, nh=im.naturalHeight;
-      STORE.set(newId,{src:fr.result,nw,nh,name:f.name});
-      const ow=it.w, oh=it.h, cx=it.x+ow/2, cy=it.y+oh/2, wasFull=(ow>=998||oh>=998);
-      const isMain=!it.logo&&photos()[0]?.id===it.id;
-      it.id=newId; if(!it.logo)it.name=f.name.replace(/\.[^.]+$/,'');
-      if(it.logo){it.h=r(it.w*nh/nw,1)}
-      else if(wasFull){fitCanvas(it)}
-      else{const sc=Math.min(ow/nw,oh/nh);it.w=r(nw*sc,1);it.h=r(nh*sc,1);it.x=r(cx-it.w/2,1);it.y=r(cy-it.h/2,1)}
-      if(isMain){ensureSafeCfg();S.safeCfg.orient=nh>nw?'port':'land';autoName(f.name)}
-      commit();renderAll();select({t:'img',id:newId},true);toast('Đã thay ảnh mới (giữ nguyên khung bìa).');
-    };im.src=fr.result};fr.readAsDataURL(f)}
+  try{
+    const d=await prepareImageFile(f,!!it.logo);
+    const newId=uid(), nw=d.nw, nh=d.nh;
+    STORE.set(newId,{src:d.src,nw,nh,name:f.name});
+    const ow=it.w, oh=it.h, cx=it.x+ow/2, cy=it.y+oh/2, wasFull=(ow>=998||oh>=998);
+    const isMain=!it.logo&&photos()[0]?.id===it.id;
+    it.id=newId; if(!it.logo)it.name=f.name.replace(/\.[^.]+$/,'');
+    if(it.logo){it.h=r(it.w*nh/nw,1)}
+    else if(wasFull){fitCanvas(it)}
+    else{const sc=Math.min(ow/nw,oh/nh);it.w=r(nw*sc,1);it.h=r(nh*sc,1);it.x=r(cx-it.w/2,1);it.y=r(cy-it.h/2,1)}
+    if(isMain){ensureSafeCfg();S.safeCfg.orient=nh>nw?'port':'land';autoName(f.name)}
+    commit();renderAll();select({t:'img',id:newId},true);
+    toast(d.optimized?`Đã thay ảnh mới (tối ưu ${nw}×${nh} px · ~${d.kb} KB, giữ nguyên khung).`:'Đã thay ảnh mới (giữ nguyên khung bìa).');
+  }catch(err){toast(err?.message==='decode'?'Tập tin ảnh bị lỗi hoặc không hợp lệ: '+f.name:'Không đọc được tập tin ảnh: '+f.name)}
+}
 function resetCanvas(){
   const L=S.loupe, sf=S.safe, sc=Object.assign(defaultSafeCfg(),S.safeCfg||{},{orient:'land',exp:false});
   S=newState();S.safe=sf;S.safeCfg=sc;Object.assign(S.loupe,L,{on:false,placed:false});
@@ -1316,10 +1394,10 @@ function getTplStore(){
   }catch(e){}
   return{activeId:null,list:[]};
 }
-function saveTplStore(st){try{localStorage.setItem(TPLS_KEY,JSON.stringify(st));return true}catch(e){return false}}
+function saveTplStore(st,silent=false){try{localStorage.setItem(TPLS_KEY,JSON.stringify(st));if(!silent)markLocalSettingsChanged();return true}catch(e){return false}}
 function getActiveTemplate(){const st=getTplStore();return st.list.find(x=>x.id===st.activeId)||st.list[0]||null}
 const isTplAuto=()=>{try{return localStorage.getItem(TPL_AUTO_KEY)==='1'}catch(e){return false}};
-function setTplAuto(v){try{localStorage.setItem(TPL_AUTO_KEY,v?'1':'0')}catch(e){}}
+function setTplAuto(v,silent=false){try{localStorage.setItem(TPL_AUTO_KEY,v?'1':'0');if(!silent)markLocalSettingsChanged()}catch(e){}}
 function captureTemplateSnapshot(){return{
   bg:S.bg,
   badges:JSON.parse(JSON.stringify(S.badges||[])),
@@ -1335,7 +1413,7 @@ function suggestTemplateName(){
 function addTemplate(rawName){
   const nm=String(rawName||'').trim()||suggestTemplateName();
   const st=getTplStore(), snap=captureTemplateSnapshot();
-  const item=Object.assign({id:uid(),name:nm},snap);
+  const item=Object.assign({id:uid(),name:nm,updatedAt:new Date().toISOString()},snap);
   st.list.push(item); st.activeId=item.id;
   if(saveTplStore(st)){renderRight();toast(`Đã lưu Template “${nm}” và đặt làm mặc định.`)}
   else toast('Không lưu được Template vào trình duyệt.');
@@ -1363,7 +1441,7 @@ function activateTemplate(id){
 function overwriteTemplate(id){
   const st=getTplStore(), idx=st.list.findIndex(x=>x.id===id);if(idx<0)return;
   const old=st.list[idx];
-  st.list[idx]=Object.assign({id:old.id,name:old.name},captureTemplateSnapshot());
+  st.list[idx]=Object.assign({id:old.id,name:old.name,updatedAt:new Date().toISOString()},captureTemplateSnapshot());
   if(saveTplStore(st)){renderRight();toast(`Đã cập nhật đè Template “${old.name}”.`)}
   else toast('Không cập nhật được Template.');
 }
@@ -1375,25 +1453,36 @@ function deleteTemplate(id){
   saveTplStore(st); renderRight();
   toast(`Đã xóa Template “${gone.name}”.`);
 }
-function buildSettingsData(){
+const LOCAL_MOD_KEY='bannerStudio.settingsMod1', CLOUD_BASE_KEY='bannerStudio.cloudBase1';
+const getLocalMod=()=>{try{return localStorage.getItem(LOCAL_MOD_KEY)||''}catch(e){return''}};
+const setLocalMod=iso=>{try{if(iso)localStorage.setItem(LOCAL_MOD_KEY,iso);else localStorage.removeItem(LOCAL_MOD_KEY)}catch(e){}};
+const getCloudBase=()=>{try{return localStorage.getItem(CLOUD_BASE_KEY)||''}catch(e){return''}};
+const setCloudBase=sig=>{try{if(sig)localStorage.setItem(CLOUD_BASE_KEY,sig);else localStorage.removeItem(CLOUD_BASE_KEY)}catch(e){}};
+
+function buildSettingsData(freshTs=false){
   let loupe=null, safeCfg=null;
   try{loupe=JSON.parse(localStorage.getItem('bannerStudio.loupe2')||'null')}catch(e){}
   try{safeCfg=JSON.parse(localStorage.getItem('bannerStudio.safeCfg1')||'null')}catch(e){}
-  return{type:'bannerStudioSettings',v:1,updatedAt:new Date().toISOString(),badgeDefs:getBadgeDefs(),templates:getTplStore(),tplAuto:isTplAuto(),logo:getLogo(),loupe,safeCfg};
+  return{type:'bannerStudioSettings',v:1,updatedAt:freshTs?new Date().toISOString():(getLocalMod()||''),badgeDefs:getBadgeDefs(),templates:getTplStore(),tplAuto:isTplAuto(),logo:getLogo(),loupe,safeCfg};
 }
-function applySettingsData(o){
+function applySettingsData(o,fromCloud=false){
   if(!o||o.type!=='bannerStudioSettings')throw new Error('bad');
   if(o.badgeDefs&&typeof o.badgeDefs==='object'&&!Array.isArray(o.badgeDefs))localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(o.badgeDefs));
+  else if(fromCloud)localStorage.removeItem(BADGE_DEF_KEY);
   if(o.templates&&Array.isArray(o.templates.list))localStorage.setItem(TPLS_KEY,JSON.stringify({activeId:o.templates.activeId||o.templates.list[0]?.id||null,list:o.templates.list}));
-  if(typeof o.tplAuto==='boolean')setTplAuto(o.tplAuto);
+  else if(fromCloud)localStorage.removeItem(TPLS_KEY);
+  if(typeof o.tplAuto==='boolean')setTplAuto(o.tplAuto,true);
   if(o.logo&&o.logo.src){logoMem=o.logo;try{localStorage.setItem(LOGO_KEY,JSON.stringify(o.logo))}catch(e){}}
+  else if(fromCloud){logoMem=null;try{localStorage.removeItem(LOGO_KEY)}catch(e){}}
   if(o.loupe&&typeof o.loupe==='object')localStorage.setItem('bannerStudio.loupe2',JSON.stringify(o.loupe));
   if(o.safeCfg&&typeof o.safeCfg==='object')localStorage.setItem('bannerStudio.safeCfg1',JSON.stringify(o.safeCfg));
+  if(fromCloud)setLocalMod(o.updatedAt||new Date().toISOString());
+  else markLocalSettingsChanged();
   loadPrefs(); renderAll();
   return{nb:Object.keys(getBadgeDefs()).length,nt:getTplStore().list.length};
 }
 function exportSettings(){
-  dl(new Blob([JSON.stringify(buildSettingsData())],{type:'application/json'}),'banner-studio-cai-dat.json');
+  dl(new Blob([JSON.stringify(buildSettingsData(true))],{type:'application/json'}),'banner-studio-cai-dat.json');
   toast('Đã xuất file sao lưu cài đặt (.json).');
 }
 function importSettings(f){
@@ -1401,7 +1490,7 @@ function importSettings(f){
   const fr=new FileReader();
   fr.onerror=()=>toast('Không đọc được tập tin cài đặt.');
   fr.onload=()=>{try{
-    const {nb,nt}=applySettingsData(JSON.parse(fr.result));
+    const {nb,nt}=applySettingsData(JSON.parse(fr.result),false);
     toast(`Đã nạp cài đặt (${nb} chuẩn badge, ${nt} Template).`);
   }catch(err){toast('Tập tin cài đặt không hợp lệ.')}};
   fr.readAsText(f);
@@ -1410,11 +1499,195 @@ function importSettings(f){
 /* ---------- Đồng bộ Cloud thủ công (Firebase REST · tvd-hub / banner-studio) ---------- */
 const FB_CFG={apiKey:'AIzaSyBxdw7RQ4ARfWBMNwT-CXce9fDHg9b_fX0',projectId:'tvd-hub',app:'banner-studio'};
 const CLOUD_AUTH_KEY='bannerStudio.cloudAuth1', CLOUD_MAIL_KEY='bannerStudio.cloudMail1';
-let cloudBusy=false, cloudNote='';
+let cloudBusy=false, cloudStatus='idle', cloudNote='', cloudCache=undefined, cloudReport=null;
 const getCloudAuth=()=>{try{const o=JSON.parse(localStorage.getItem(CLOUD_AUTH_KEY)||'null');return(o&&o.uid&&o.refreshToken)?o:null}catch(e){return null}};
 const saveCloudAuth=o=>{try{if(o)localStorage.setItem(CLOUD_AUTH_KEY,JSON.stringify(o));else localStorage.removeItem(CLOUD_AUTH_KEY)}catch(e){}};
 const getCloudMail=()=>{try{return localStorage.getItem(CLOUD_MAIL_KEY)||''}catch(e){return''}};
 const fmtTime=iso=>{if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return`${p(d.getHours())}:${p(d.getMinutes())} · ${p(d.getDate())}/${p(d.getMonth()+1)}`};
+const tsNum=iso=>{const t=Date.parse(iso||'');return isNaN(t)?0:t};
+
+function canon(v,stripKeys=['updatedAt']){
+  if(v===null||typeof v!=='object')return v;
+  if(Array.isArray(v))return v.map(x=>canon(x,stripKeys));
+  const out={};
+  Object.keys(v).sort().forEach(k=>{if(!stripKeys.includes(k)&&v[k]!==undefined)out[k]=canon(v[k],stripKeys)});
+  return out;
+}
+function canonStr(v,stripKeys=['updatedAt']){return JSON.stringify(canon(v,stripKeys))}
+function normPrefsObj(o,def){const r0=Object.assign({},def);if(o&&typeof o==='object')for(const k in def)if(o[k]!==undefined)r0[k]=o[k];return r0}
+function normalizeSettings(raw){
+  const o=(raw&&typeof raw==='object')?raw:{};
+  const bd=(o.badgeDefs&&typeof o.badgeDefs==='object'&&!Array.isArray(o.badgeDefs))?o.badgeDefs:{};
+  const tl=(o.templates&&Array.isArray(o.templates.list))?o.templates.list.filter(x=>x&&typeof x==='object'&&x.id):[];
+  const act=tl.some(x=>x.id===o.templates?.activeId)?o.templates.activeId:(tl[0]?.id||null);
+  const lg=(o.logo&&o.logo.src)?{src:o.logo.src,nw:o.logo.nw,nh:o.logo.nh,name:o.logo.name||'',updatedAt:o.logo.updatedAt||''}:null;
+  const defL={r:150,k:3,shape:'round',bw:6,col:'#083A44',shadow:true,handle:true,link:false,safe:true};
+  const defS={floor:true,safe:true,photo:true,orient:'land',maybe:false};
+  return{
+    type:'bannerStudioSettings',v:1,updatedAt:o.updatedAt||'',
+    badgeDefs:bd, templates:{activeId:act,list:tl}, tplAuto:!!o.tplAuto, logo:lg,
+    loupe:normPrefsObj(o.loupe,defL), safeCfg:normPrefsObj(o.safeCfg,defS)
+  };
+}
+function settingsSig(raw){
+  const n=normalizeSettings(raw);
+  const tpls=[...n.templates.list].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  return canonStr({badgeDefs:n.badgeDefs,templates:{activeId:n.templates.activeId,list:tpls},tplAuto:n.tplAuto,logo:n.logo,loupe:n.loupe,safeCfg:n.safeCfg});
+}
+function diffDirection(srcRaw,dstRaw){
+  const src=normalizeSettings(srcRaw), dst=normalizeSettings(dstRaw);
+  const items=[]; let add=0, upd=0, del=0;
+  const sm=new Map(src.templates.list.map(x=>[x.id,x])), dm=new Map(dst.templates.list.map(x=>[x.id,x]));
+  src.templates.list.forEach(t=>{
+    const d=dm.get(t.id);
+    if(!d){add++;items.push({k:'add',t:`Template: ${t.name}`})}
+    else if(canonStr(t)!==canonStr(d)){upd++;items.push({k:'upd',t:`Template: ${t.name}`})}
+  });
+  dst.templates.list.forEach(t=>{
+    if(!sm.has(t.id)){del++;items.push({k:'del',t:`Template: ${t.name}`})}
+  });
+  if(src.templates.activeId!==dst.templates.activeId&&sm.has(src.templates.activeId)&&dm.has(src.templates.activeId)){
+    const nm=sm.get(src.templates.activeId)?.name||'';
+    upd++;items.push({k:'upd',t:`Template mặc định: ${nm}`});
+  }
+  BADGE_STYLES.forEach(st=>{
+    const sb=src.badgeDefs[st.key], db=dst.badgeDefs[st.key];
+    if(sb&&!db){add++;items.push({k:'add',t:`Chuẩn Badge: ${st.name}`})}
+    else if(!sb&&db){del++;items.push({k:'del',t:`Chuẩn Badge: ${st.name}`})}
+    else if(sb&&db&&canonStr(sb)!==canonStr(db)){upd++;items.push({k:'upd',t:`Chuẩn Badge: ${st.name}`})}
+  });
+  if(src.logo&&!dst.logo){add++;items.push({k:'add',t:`Logo (${src.logo.name||'TVD-Store'})`})}
+  else if(!src.logo&&dst.logo){del++;items.push({k:'del',t:'Logo TVD-Store'})}
+  else if(src.logo&&dst.logo&&src.logo.src!==dst.logo.src){upd++;items.push({k:'upd',t:`Logo (${src.logo.name||'TVD-Store'})`})}
+  if(src.tplAuto!==dst.tplAuto){upd++;items.push({k:'upd',t:`Tự áp Template: ${src.tplAuto?'Bật':'Tắt'}`})}
+  if(canonStr(src.loupe)!==canonStr(dst.loupe)){upd++;items.push({k:'upd',t:'Cài đặt Kính lúp'})}
+  if(canonStr(src.safeCfg)!==canonStr(dst.safeCfg)){upd++;items.push({k:'upd',t:'Cài đặt Hiển thị vùng'})}
+  return{add,upd,del,total:add+upd+del,items};
+}
+function diffSummaryText(d,targetLabel){
+  const p=[];
+  if(d.add)p.push(`thêm ${d.add}`);
+  if(d.upd)p.push(`sửa ${d.upd}`);
+  if(d.del)p.push(`bỏ ${d.del}`);
+  return `${targetLabel} sẽ ${p.length?p.join(', '):'không đổi'}`;
+}
+function mergeSettingsData(localRaw,remoteRaw){
+  const loc=normalizeSettings(localRaw), rem=normalizeSettings(remoteRaw);
+  const locT=tsNum(loc.updatedAt), remT=tsNum(rem.updatedAt), remNewer=remT>locT;
+  const tMap=new Map(), tList=[];
+  loc.templates.list.forEach(t=>{const c=JSON.parse(JSON.stringify(t));tMap.set(c.id,c);tList.push(c)});
+  rem.templates.list.forEach(rt=>{
+    const ex=tMap.get(rt.id);
+    if(!ex){
+      const dup=tList.find(x=>x.name===rt.name&&canonStr(x,['id','updatedAt'])===canonStr(rt,['id','updatedAt']));
+      if(!dup){const c=JSON.parse(JSON.stringify(rt));tMap.set(c.id,c);tList.push(c)}
+    }else if(canonStr(ex)!==canonStr(rt)){
+      const lt=tsNum(ex.updatedAt)||locT, rtt=tsNum(rt.updatedAt)||remT;
+      if(rtt>lt){const c=JSON.parse(JSON.stringify(rt));tMap.set(c.id,c);tList[tList.findIndex(x=>x.id===c.id)]=c}
+    }
+  });
+  let activeId=remNewer?(rem.templates.activeId||loc.templates.activeId):(loc.templates.activeId||rem.templates.activeId);
+  if(!tList.some(x=>x.id===activeId))activeId=tList[0]?.id||null;
+
+  const badgeDefs={};
+  const keys=new Set([...Object.keys(loc.badgeDefs),...Object.keys(rem.badgeDefs)]);
+  keys.forEach(k=>{
+    const lb=loc.badgeDefs[k], rb=rem.badgeDefs[k];
+    if(lb&&!rb)badgeDefs[k]=JSON.parse(JSON.stringify(lb));
+    else if(!lb&&rb)badgeDefs[k]=JSON.parse(JSON.stringify(rb));
+    else if(lb&&rb){
+      if(canonStr(lb)===canonStr(rb))badgeDefs[k]=JSON.parse(JSON.stringify(lb));
+      else{
+        const lt=tsNum(lb.updatedAt)||locT, rt=tsNum(rb.updatedAt)||remT;
+        badgeDefs[k]=JSON.parse(JSON.stringify(rt>lt?rb:lb));
+      }
+    }
+  });
+
+  let logo=null;
+  if(loc.logo&&!rem.logo)logo=JSON.parse(JSON.stringify(loc.logo));
+  else if(!loc.logo&&rem.logo)logo=JSON.parse(JSON.stringify(rem.logo));
+  else if(loc.logo&&rem.logo){
+    const lt=tsNum(loc.logo.updatedAt)||locT, rt=tsNum(rem.logo.updatedAt)||remT;
+    logo=JSON.parse(JSON.stringify(rt>lt?rem.logo:loc.logo));
+  }
+  return{
+    type:'bannerStudioSettings',v:1,updatedAt:new Date().toISOString(),
+    badgeDefs,templates:{activeId,list:tList},
+    tplAuto:remNewer?rem.tplAuto:loc.tplAuto,
+    logo,
+    loupe:JSON.parse(JSON.stringify(remNewer?rem.loupe:loc.loupe)),
+    safeCfg:JSON.parse(JSON.stringify(remNewer?rem.safeCfg:loc.safeCfg))
+  };
+}
+function analyzeCloudState(localData,remoteData){
+  const locSig=settingsSig(localData);
+  if(!remoteData){
+    const hasLocal=Object.keys(localData.badgeDefs||{}).length>0||(localData.templates?.list||[]).length>0||!!localData.logo;
+    const up=diffDirection(localData,{});
+    return{status:hasLocal?'diff':'ok',hint:hasLocal?'Chưa có bản lưu trên Cloud: nên Tải lên.':'Chưa có dữ liệu trên Cloud và máy này.',up,down:diffDirection({},localData)};
+  }
+  const remSig=settingsSig(remoteData);
+  if(locSig===remSig){
+    return{status:'ok',hint:`Đã khớp với Cloud${remoteData.updatedAt?' ('+fmtTime(remoteData.updatedAt)+')':''}.`,up:diffDirection(localData,remoteData),down:diffDirection(remoteData,localData)};
+  }
+  const up=diffDirection(localData,remoteData), down=diffDirection(remoteData,localData);
+  const base=getCloudBase();
+  let hint;
+  if(base&&locSig===base)hint='Firebase có bản mới: nên Tải về.';
+  else if(base&&remSig===base)hint='Máy này có thay đổi mới: nên Tải lên.';
+  else if(up.add>0&&down.add>0)hint='Cả 2 bên đều có mục mới: nên Hợp nhất.';
+  else if(tsNum(remoteData.updatedAt)>tsNum(localData.updatedAt))hint='Firebase có bản mới: nên Tải về.';
+  else hint='Máy này mới hơn hoặc khác Cloud: xem đối chiếu rồi chọn hướng đồng bộ.';
+  return{status:'diff',hint,up,down};
+}
+function updateCloudDots(){
+  const auth=getCloudAuth(), st=auth?cloudStatus:'none';
+  const cls=st==='ok'?'ok':st==='diff'?'diff':st==='busy'?'busy':'';
+  const tip=!auth?'Đồng bộ Cloud · Chưa đăng nhập':st==='ok'?'Đồng bộ Cloud · Đã khớp với Firebase':st==='diff'?'Đồng bộ Cloud · Có sai lệch (bấm để xem)':st==='busy'?'Đồng bộ Cloud · Đang kiểm tra...':'Đồng bộ Cloud (tvd-hub)';
+  ['#cloudDot','#docDot'].forEach(q=>{const el=$(q);if(el)el.className='cdot'+(cls?' '+cls:'')});
+  const bc=$('#bCloud');if(bc)bc.setAttribute('data-tip',tip);
+}
+function markLocalSettingsChanged(){
+  setLocalMod(new Date().toISOString());
+  if(!getCloudAuth()||cloudCache===undefined)return;
+  const an=analyzeCloudState(buildSettingsData(false),cloudCache);
+  cloudStatus=an.status;
+  cloudNote=an.hint;
+  cloudReport=(an.status==='diff')?an:null;
+  updateCloudDots();
+  if(rtab==='doc')renderRight();
+}
+
+function renderDiffItems(items,limit=10){
+  const ul=h('ul',{class:'cdiff-list'});
+  items.slice(0,limit).forEach(x=>{
+    const sym=x.k==='add'?'+':x.k==='del'?'−':'~', cls=x.k==='add'?'cd-add':x.k==='del'?'cd-del':'cd-upd';
+    ul.append(h('li',null,h('span',{class:cls},sym),h('span',null,x.t)));
+  });
+  if(items.length>limit)ul.append(h('li',null,h('span',{class:'hint'},`… và ${items.length-limit} mục khác`)));
+  return ul;
+}
+let cmResolve=null;
+function closeConfirm(ok){const m=$('#cmodal');m.classList.remove('on');const fn=cmResolve;cmResolve=null;if(fn)fn(ok)}
+$('#cmCancel').onclick=()=>closeConfirm(false);
+$('#cmOk').onclick=()=>closeConfirm(true);
+$('#cmodal').addEventListener('click',e=>{if(e.target.id==='cmodal')closeConfirm(false)});
+function openConfirmModal(title,sub,sections,okLabel='Đồng ý'){
+  return new Promise(res=>{
+    cmResolve=res;
+    $('#cmTitle').textContent=title;
+    $('#cmSub').textContent=sub;
+    const box=$('#cmBox');box.replaceChildren();
+    sections.forEach(s=>{
+      const d=h('div',null,s.head?h('b',null,s.head):null,s.items.length?renderDiffItems(s.items,14):h('p',{class:'hint'},'Không có thay đổi.'));
+      box.append(d);
+    });
+    $('#cmOk').textContent=okLabel;
+    $('#cmodal').classList.add('on');
+  });
+}
+
 function fbErrMsg(code){
   const m={INVALID_LOGIN_CREDENTIALS:'Sai email hoặc mật khẩu.',EMAIL_NOT_FOUND:'Không tìm thấy tài khoản email này.',INVALID_PASSWORD:'Mật khẩu không đúng.',INVALID_EMAIL:'Email không đúng định dạng.',TOO_MANY_ATTEMPTS_TRY_LATER:'Thử sai quá nhiều lần, vui lòng đợi vài phút.',USER_DISABLED:'Tài khoản đã bị khóa.'};
   return m[code]||(code?`Lỗi Firebase: ${code}`:'Không kết nối được máy chủ Firebase.');
@@ -1422,7 +1695,7 @@ function fbErrMsg(code){
 async function cloudLogin(email,password){
   const em=String(email||'').trim(), pw=String(password||'');
   if(!em||!pw){toast('Hãy nhập đầy đủ Email và Mật khẩu.');return}
-  if(cloudBusy)return; cloudBusy=true; renderRight();
+  if(cloudBusy)return; cloudBusy=true; cloudStatus='busy'; updateCloudDots(); renderRight();
   try{
     const res=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB_CFG.apiKey}`,{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})});
@@ -1431,13 +1704,16 @@ async function cloudLogin(email,password){
     const auth={uid:j.localId,email:j.email||em,idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000-60000};
     saveCloudAuth(auth);
     try{localStorage.setItem(CLOUD_MAIL_KEY,auth.email)}catch(e){}
-    cloudNote='Đã đăng nhập · Sẵn sàng tải lên hoặc tải xuống.';
     toast(`Đã đăng nhập Cloud (${auth.email}).`);
-  }catch(e){toast(e.message||'Không đăng nhập được.')}
-  finally{cloudBusy=false;renderRight()}
+    cloudBusy=false;
+    await cloudCheck(true);
+    return;
+  }catch(e){cloudStatus='idle';toast(e.message||'Không đăng nhập được.')}
+  finally{cloudBusy=false;updateCloudDots();renderRight()}
 }
 function cloudLogout(){
-  saveCloudAuth(null); cloudNote=''; renderRight(); toast('Đã đăng xuất Cloud.');
+  saveCloudAuth(null); cloudCache=undefined; cloudReport=null; cloudStatus='idle'; cloudNote='';
+  updateCloudDots(); renderRight(); toast('Đã đăng xuất Cloud.');
 }
 async function ensureCloudToken(){
   const a=getCloudAuth(); if(!a)throw new Error('Bạn chưa đăng nhập Cloud.');
@@ -1446,43 +1722,147 @@ async function ensureCloudToken(){
     method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)});
   const j=await res.json();
-  if(!res.ok){saveCloudAuth(null);throw new Error('Phiên đăng nhập hết hạn, hãy đăng nhập lại.')}
+  if(!res.ok){saveCloudAuth(null);cloudStatus='idle';updateCloudDots();throw new Error('Phiên đăng nhập hết hạn, hãy đăng nhập lại.')}
   const na={uid:j.user_id||a.uid,email:a.email,idToken:j.id_token,refreshToken:j.refresh_token||a.refreshToken,exp:Date.now()+(+j.expires_in||3600)*1000-60000};
   saveCloudAuth(na); return na;
 }
 const cloudDocUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CFG.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}/apps/${FB_CFG.app}`;
-async function cloudUpload(){
-  if(cloudBusy)return; cloudBusy=true; renderRight();
+async function fetchCloudRemote(){
+  const a=await ensureCloudToken();
+  const res=await fetch(cloudDocUrl(a.uid),{headers:{'Authorization':'Bearer '+a.idToken}});
+  if(res.status===404)return{auth:a,remote:null};
+  const j=await res.json();
+  if(!res.ok)throw new Error(j?.error?.message||'Không đọc được dữ liệu từ Firestore.');
+  const raw=j?.fields?.payload?.stringValue;
+  if(!raw)return{auth:a,remote:null};
+  const parsed=JSON.parse(raw);
+  if(!parsed.updatedAt&&j?.fields?.updatedAt?.stringValue)parsed.updatedAt=j.fields.updatedAt.stringValue;
+  return{auth:a,remote:parsed};
+}
+async function pushCloudData(auth,data){
+  const payload=JSON.stringify(data);
+  if(payload.length>900000)throw new Error('Dữ liệu cài đặt (có thể do Logo quá lớn) vượt ngưỡng 900 KB của Firestore.');
+  const body={fields:{payload:{stringValue:payload},updatedAt:{stringValue:data.updatedAt},app:{stringValue:FB_CFG.app}}};
+  const res=await fetch(cloudDocUrl(auth.uid),{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth.idToken},body:JSON.stringify(body)});
+  const j=await res.json();
+  if(!res.ok)throw new Error(j?.error?.message||'Không tải lên được Firestore (kiểm tra Rules).');
+}
+async function cloudCheck(silent=false){
+  if(!getCloudAuth()||cloudBusy)return;
+  cloudBusy=true; cloudStatus='busy'; updateCloudDots(); if(!silent)renderRight();
   try{
-    const a=await ensureCloudToken();
-    const data=buildSettingsData(), payload=JSON.stringify(data);
-    if(payload.length>900000)throw new Error('Dữ liệu cài đặt (có thể do Logo quá lớn) vượt ngưỡng 900 KB của Firestore.');
-    const body={fields:{payload:{stringValue:payload},updatedAt:{stringValue:data.updatedAt},app:{stringValue:FB_CFG.app}}};
-    const res=await fetch(cloudDocUrl(a.uid),{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+a.idToken},body:JSON.stringify(body)});
-    const j=await res.json();
-    if(!res.ok)throw new Error(j?.error?.message||'Không tải lên được Firestore (kiểm tra Rules).');
-    cloudNote=`Đã tải lên lúc ${fmtTime(data.updatedAt)}.`;
-    const nb=Object.keys(data.badgeDefs||{}).length, nt=(data.templates?.list||[]).length;
+    const {remote}=await fetchCloudRemote();
+    cloudCache=remote;
+    const loc=buildSettingsData(false), an=analyzeCloudState(loc,remote);
+    cloudStatus=an.status; cloudNote=an.hint;
+    if(an.status==='ok'){setCloudBase(settingsSig(loc));cloudReport=null}
+    else cloudReport=an;
+    if(!silent)toast(an.hint);
+  }catch(e){
+    cloudStatus='offline';
+    cloudNote=silent?'Chưa kiểm tra được Cloud (ngoại tuyến).':(e.message||'Không kết nối được Cloud.');
+    if(!silent)toast(cloudNote);
+  }finally{cloudBusy=false;updateCloudDots();if(rtab==='doc'||!silent)renderRight()}
+}
+async function cloudUploadPrompt(){
+  if(cloudBusy)return; cloudBusy=true; updateCloudDots(); renderRight();
+  try{
+    const {auth,remote}=await fetchCloudRemote();
+    cloudCache=remote;
+    const loc=buildSettingsData(true);
+    const an=analyzeCloudState(loc,remote);
+    if(an.status==='ok'){
+      cloudStatus='ok';cloudNote=an.hint;cloudReport=null;setCloudBase(settingsSig(loc));
+      toast('Dữ liệu trên Cloud đã khớp 100%, không cần tải lên.');return;
+    }
+    cloudBusy=false; renderRight();
+    const ok=await openConfirmModal(
+      'Tải lên và thay bản trên Firebase?',
+      diffSummaryText(an.up,'Firebase')+(remote?.updatedAt?` · Bản Cloud hiện tại: ${fmtTime(remote.updatedAt)}`:' · Chưa có bản lưu trên Cloud'),
+      [{head:`↑ ${diffSummaryText(an.up,'Firebase')}`,items:an.up.items}],
+      'Đồng ý tải lên'
+    );
+    if(!ok)return;
+    cloudBusy=true; renderRight();
+    await pushCloudData(auth,loc);
+    setLocalMod(loc.updatedAt); setCloudBase(settingsSig(loc));
+    cloudCache=loc; cloudStatus='ok'; cloudReport=null;
+    cloudNote=`Đã tải lên lúc ${fmtTime(loc.updatedAt)}.`;
+    const nb=Object.keys(loc.badgeDefs||{}).length, nt=(loc.templates?.list||[]).length;
     toast(`Đã tải lên Cloud (${nb} chuẩn badge, ${nt} Template).`);
   }catch(e){toast(e.message||'Lỗi tải lên Cloud.')}
-  finally{cloudBusy=false;renderRight()}
+  finally{cloudBusy=false;updateCloudDots();renderRight()}
 }
-async function cloudDownload(){
-  if(cloudBusy)return; cloudBusy=true; renderRight();
+async function cloudDownloadPrompt(){
+  if(cloudBusy)return; cloudBusy=true; updateCloudDots(); renderRight();
   try{
-    const a=await ensureCloudToken();
-    const res=await fetch(cloudDocUrl(a.uid),{headers:{'Authorization':'Bearer '+a.idToken}});
-    if(res.status===404)throw new Error('Chưa có dữ liệu banner-studio trên Cloud. Hãy bấm Tải lên trước.');
-    const j=await res.json();
-    if(!res.ok)throw new Error(j?.error?.message||'Không tải xuống được từ Firestore.');
-    const raw=j?.fields?.payload?.stringValue;
-    if(!raw)throw new Error('Dữ liệu trên Cloud bị trống hoặc không hợp lệ.');
-    const parsed=JSON.parse(raw);
-    const {nb,nt}=applySettingsData(parsed);
-    cloudNote=`Đã tải xuống bản ${fmtTime(parsed.updatedAt||j?.fields?.updatedAt?.stringValue)||'mới nhất'}.`;
+    const {remote}=await fetchCloudRemote();
+    cloudCache=remote;
+    if(!remote)throw new Error('Chưa có dữ liệu banner-studio trên Cloud. Hãy bấm Tải lên trước.');
+    const loc=buildSettingsData(false), an=analyzeCloudState(loc,remote);
+    if(an.status==='ok'){
+      cloudStatus='ok';cloudNote=an.hint;cloudReport=null;setCloudBase(settingsSig(loc));
+      toast('Cài đặt trên máy đã khớp 100% với Cloud.');return;
+    }
+    cloudBusy=false; renderRight();
+    const ok=await openConfirmModal(
+      'Tải về và thay cài đặt máy này?',
+      diffSummaryText(an.down,'Máy này')+(remote.updatedAt?` · Bản Cloud: ${fmtTime(remote.updatedAt)}`:''),
+      [{head:`↓ ${diffSummaryText(an.down,'Máy này')}`,items:an.down.items}],
+      'Đồng ý tải về'
+    );
+    if(!ok)return;
+    cloudBusy=true; renderRight();
+    const {nb,nt}=applySettingsData(remote,true);
+    setCloudBase(settingsSig(remote));
+    cloudCache=remote; cloudStatus='ok'; cloudReport=null;
+    cloudNote=`Đã tải xuống bản ${fmtTime(remote.updatedAt)||'mới nhất'}.`;
     toast(`Đã đồng bộ từ Cloud (${nb} chuẩn badge, ${nt} Template).`);
   }catch(e){toast(e.message||'Lỗi tải xuống Cloud.')}
-  finally{cloudBusy=false;renderRight()}
+  finally{cloudBusy=false;updateCloudDots();renderRight()}
+}
+async function cloudMergePrompt(){
+  if(cloudBusy)return; cloudBusy=true; updateCloudDots(); renderRight();
+  try{
+    const {auth,remote}=await fetchCloudRemote();
+    cloudCache=remote;
+    if(!remote)throw new Error('Chưa có dữ liệu trên Cloud để hợp nhất. Hãy bấm Tải lên trước.');
+    const loc=buildSettingsData(false), an=analyzeCloudState(loc,remote);
+    if(an.status==='ok'){
+      cloudStatus='ok';cloudNote=an.hint;cloudReport=null;setCloudBase(settingsSig(loc));
+      toast('Hai bên đã khớp 100%, không cần hợp nhất.');return;
+    }
+    const merged=mergeSettingsData(loc,remote);
+    const dLoc=diffDirection(merged,loc), dRem=diffDirection(merged,remote);
+    cloudBusy=false; renderRight();
+    const ok=await openConfirmModal(
+      'Hợp nhất cài đặt máy này và Firebase?',
+      'Gộp tất cả Template và chuẩn Badge riêng của cả 2 bên (trùng mục lấy bản mới hơn) rồi đồng bộ lên Cloud.',
+      [
+        {head:`↓ ${diffSummaryText(dLoc,'Máy này')}`,items:dLoc.items},
+        {head:`↑ ${diffSummaryText(dRem,'Firebase')}`,items:dRem.items}
+      ],
+      'Đồng ý hợp nhất'
+    );
+    if(!ok)return;
+    cloudBusy=true; renderRight();
+    const {nb,nt}=applySettingsData(merged,true);
+    await pushCloudData(auth,merged);
+    setCloudBase(settingsSig(merged));
+    cloudCache=merged; cloudStatus='ok'; cloudReport=null;
+    cloudNote=`Đã hợp nhất lúc ${fmtTime(merged.updatedAt)}.`;
+    toast(`Đã hợp nhất 2 chiều (${nb} chuẩn badge, ${nt} Template).`);
+  }catch(e){toast(e.message||'Lỗi hợp nhất Cloud.')}
+  finally{cloudBusy=false;updateCloudDots();renderRight()}
+}
+function jumpToCloud(){
+  rtab='doc'; renderRight();
+  const el=$('#cloudSec');
+  if(el){
+    el.scrollIntoView({behavior:'smooth',block:'nearest'});
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),900);
+  }
 }
 
 function inspDoc(){
@@ -1513,14 +1893,24 @@ function inspDoc(){
   const ca=getCloudAuth();
   let clBody;
   if(ca){
+    const stDotCls=cloudStatus==='ok'?'ok':cloudStatus==='diff'?'diff':cloudStatus==='busy'?'busy':'';
+    const diffBox=(cloudReport&&cloudReport.status==='diff')?h('div',{class:'clouddiff'},
+      h('div',{class:'cdsec'},h('b',null,`↑ Tải lên (${diffSummaryText(cloudReport.up,'Firebase')})`),cloudReport.up.items.length?renderDiffItems(cloudReport.up.items,8):h('span',{class:'hint'},'Không đổi.')),
+      h('div',{class:'cdsec'},h('b',null,`↓ Tải về (${diffSummaryText(cloudReport.down,'máy này')})`),cloudReport.down.items.length?renderDiffItems(cloudReport.down.items,8):h('span',{class:'hint'},'Không đổi.'))
+    ):null;
     clBody=h('div',{class:'stack'},
       h('div',{class:'cloudhd'},
         h('span',{class:'cmail',title:ca.email},ca.email),
         h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,onclick:cloudLogout},'Đăng xuất')),
-      h('div',{class:'btnrow'},
-        h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,title:'Đẩy toàn bộ Template, chuẩn Badge, Logo lên Firebase',onclick:cloudUpload},ico('upload'),cloudBusy?'Đang chạy...':'Tải lên'),
-        h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,title:'Kéo dữ liệu đã lưu từ Firebase về trình duyệt này',onclick:cloudDownload},ico('download'),cloudBusy?'Đang chạy...':'Tải xuống')),
-      h('p',{class:'hint'},cloudNote||'Đồng bộ thủ công lên tvd-hub / banner-studio (Template, 8 chuẩn Badge, Logo, Kính lúp).'));
+      h('div',{class:'cloudbar'},
+        h('button',{class:'ib',type:'button',disabled:cloudBusy,'data-tip':'Kiểm tra & đối chiếu',onclick:()=>cloudCheck(false)},ico('refresh')),
+        h('button',{class:'ib',type:'button',disabled:cloudBusy,'data-tip':'Tải lên Firebase',onclick:cloudUploadPrompt},ico('upload')),
+        h('button',{class:'ib',type:'button',disabled:cloudBusy,'data-tip':'Tải xuống từ Firebase',onclick:cloudDownloadPrompt},ico('download')),
+        h('button',{class:'ib tip-l',type:'button',disabled:cloudBusy,'data-tip':'Hợp nhất 2 chiều',onclick:cloudMergePrompt},ico('swap'))),
+      h('div',{class:'cloudst'},
+        stDotCls?h('i',{class:'cdot '+stDotCls}):null,
+        h('span',null,cloudBusy?'Đang xử lý...':(cloudNote||'Đồng bộ thủ công tvd-hub / banner-studio (Template, 8 chuẩn Badge, Logo, Kính lúp).'))),
+      diffBox);
   }else{
     const emI=h('input',{type:'email',value:getCloudMail(),placeholder:'Email tài khoản Firebase',autocomplete:'username',spellcheck:'false'});
     const pwI=h('input',{type:'password',placeholder:'Mật khẩu',autocomplete:'current-password'});
@@ -1530,9 +1920,10 @@ function inspDoc(){
       F('Email',emI),
       F('Mật khẩu',pwI),
       h('button',{class:'btn sm primary full',type:'button',disabled:cloudBusy,onclick:go},cloudBusy?'Đang đăng nhập...':'Đăng nhập Cloud'),
-      h('p',{class:'hint'},'Đã nhúng sẵn cấu hình tvd-hub. Chỉ cần nhập Email & Mật khẩu để tải lên/tải xuống thủ công.'));
+      h('p',{class:'hint'},'Đã nhúng sẵn cấu hình tvd-hub. Chỉ cần nhập Email & Mật khẩu để kiểm tra, tải lên, tải xuống hoặc hợp nhất.'));
   }
   const cl=sec('Đồng bộ Cloud (tvd-hub)',clBody);
+  cl.id='cloudSec';
   return[o,tf,pj,cl]}
 
 /* ---------- panel TRÁI ---------- */
@@ -1582,7 +1973,7 @@ function pickLogo(then){const inp=h('input',{type:'file',accept:'image/*'});inp.
   fr.onload=()=>{const im=new Image();
     im.onerror=()=>toast('Tập tin logo bị lỗi hoặc không hợp lệ.');
     im.onload=()=>{
-      logoMem={src:fr.result,nw:im.naturalWidth,nh:im.naturalHeight,name:f.name};try{localStorage.setItem(LOGO_KEY,JSON.stringify(logoMem))}catch(e){toast('Logo quá lớn nên chỉ nhớ đến khi tải lại trang.')}
+      logoMem={src:fr.result,nw:im.naturalWidth,nh:im.naturalHeight,name:f.name,updatedAt:new Date().toISOString()};try{localStorage.setItem(LOGO_KEY,JSON.stringify(logoMem));markLocalSettingsChanged()}catch(e){toast('Logo quá lớn nên chỉ nhớ đến khi tải lại trang.')}
       if(then)then();else toast('Đã lưu logo.')};im.src=fr.result};fr.readAsDataURL(f)};inp.click()}
 function addLogo(pos){const m=getLogo();if(!m)return pickLogo(()=>addLogo(pos));
   const id=uid(),w=170,hh=r(w*m.nh/m.nw,1);STORE.set(id,{...m});
@@ -1663,6 +2054,7 @@ $('#mClose').onclick=()=>$('#modal').classList.remove('on');$('#modal').addEvent
 /* ---------- nút trên thanh công cụ ---------- */
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bSave').onclick=saveProject;$('#bOpen').onclick=()=>$('#fileProj').click();$('#bNew').onclick=resetCanvas;
 $('#bSafe').onclick=toggleSafe;
+$('#bCloud').onclick=jumpToCloud;
 $('#legend').onclick=()=>{if(S.safe)select({t:'safe',id:'safe'},true)};
 $('#docname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 /* tên tập tin tự đặt = "ab-" + tên ảnh vừa tải lên (chỉ khi bạn chưa tự gõ tên; ảnh dán từ clipboard tên "image.png" thì bỏ qua) */
@@ -1699,8 +2091,9 @@ function renderAll(){renderCanvas();renderLeft();renderRight();
 /* ---------- khởi động ---------- */
 loadPrefs();
 (async()=>{try{await Promise.all([document.fonts.load('800 20px RCEmb','AaĐđ'),document.fonts.load('800 20px RCEmb','ẤỆƯỢ')])}catch(e){}
-  hist=[];hpos=-1;commit();renderAll();layoutStage();document.fonts.addEventListener('loadingdone',()=>{renderBadges();renderTexts();updateSel()})})();
-window.__bs={get S(){return S},addImageFiles,replaceImageFile,insertBadge,switchBadgeStyle,saveBadgeDef,resetBadgeDef,getBadgeDefs,insertZone,fitItem,fitCanvas,toggleSafe,photoGuideBox,pruneStore,getTplStore,addTemplate,activateTemplate,overwriteTemplate,deleteTemplate,exportSettings,BADGE_STYLES,ZONE_COLORS,raster,svgString,STORE};
+  hist=[];hpos=-1;commit();renderAll();layoutStage();updateCloudDots();if(getCloudAuth())cloudCheck(true);
+  document.fonts.addEventListener('loadingdone',()=>{renderBadges();renderTexts();updateSel()})})();
+window.__bs={get S(){return S},addImageFiles,replaceImageFile,insertBadge,switchBadgeStyle,saveBadgeDef,resetBadgeDef,getBadgeDefs,insertZone,fitItem,fitCanvas,toggleSafe,photoGuideBox,pruneStore,getTplStore,addTemplate,activateTemplate,overwriteTemplate,deleteTemplate,exportSettings,cloudCheck,diffDirection,mergeSettingsData,BADGE_STYLES,ZONE_COLORS,raster,svgString,STORE};
 </script>
 </body>
 </html>
