@@ -110,6 +110,29 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 .tile-wrap>.subact:hover{background:#fff;border-color:var(--accent);color:var(--accent)}
 .tile-wrap>.subact .ic{width:14px;height:14px}
 
+/* ===== thư viện nền (1 chạm) ===== */
+.bgl-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.bgl-hd h4{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.bgl-hd .acts{display:flex;gap:2px}
+.bgl-hd .ib{width:24px;height:24px}.bgl-hd .ib .ic{width:14px;height:14px}
+.bgcats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}
+.bgcat{height:26px;border:1px solid var(--line2);background:#fff;border-radius:var(--r);font-size:11px;font-weight:600;color:var(--muted);padding:0;text-transform:uppercase}
+.bgcat:hover{border-color:var(--accent);color:var(--accent)}
+.bgcat.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.bgdrop{border:1px dashed transparent;border-radius:var(--r);transition:.12s}
+.bgdrop.over{border-color:var(--accent);background:var(--accent-bg);padding:4px}
+.bggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bgitem{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#f5f5f5;cursor:pointer;padding:0}
+.bgitem:hover{border-color:var(--accent)}
+.bgitem.on{border:2px solid var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bgitem img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.bgitem .bgdel{position:absolute;top:2px;right:2px;width:18px;height:18px;border:0;border-radius:2px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:1;display:none;place-items:center;padding:0}
+.bgitem:hover .bgdel{display:grid}
+.bgitem .bgdel:hover{background:var(--danger)}
+.bgadd{aspect-ratio:1/1;border:1px dashed var(--line2);border-radius:var(--r);background:#fafafa;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;padding:0}
+.bgadd:hover{border-color:var(--accent);color:var(--accent);background:#fff}
+.bgadd .ic{width:18px;height:18px}
+
 /* ===== lưới badge sẵn & bảng màu ===== */
 .btiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .btile{border:1px solid var(--line);background:#f9f9f9;border-radius:var(--r);padding:7px 8px 8px;display:flex;flex-direction:column;gap:6px;text-align:left;transition:.12s}
@@ -363,6 +386,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 <input type="file" id="fileRep" accept="image/*" hidden>
 <input type="file" id="fileProj" accept=".json,application/json" hidden>
 <input type="file" id="fileCfg" accept=".json,application/json" hidden>
+<input type="file" id="fileBgLib" accept="image/*" multiple hidden>
 
 <script>
 'use strict';
@@ -371,7 +395,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
    AI VERSION RULE: Mỗi lần sửa code, tăng APP_VER thêm +0.01 (N + 0.01)
    theo định dạng thập phân 2 chữ số (v1.01 -> v1.02 -> ... -> v1.10).
    ===================================================================== */
-const APP_VER='v1.01';
+const APP_VER='v1.02';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const SVGNS='http://www.w3.org/2000/svg', XL='http://www.w3.org/1999/xlink';
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -2031,6 +2055,198 @@ function inspDoc(){
   cl.id='cloudSec';
   return[o,tf,pj,cl]}
 
+/* ---------- THƯ VIỆN NỀN 1 CHẠM (IndexedDB + đồng bộ Firestore tvd-hub) ---------- */
+const BG_CATS=[
+  {k:'be',n:'Thiếu nhi & gia đình'},
+  {k:'ht',n:'Học tập & văn hóa'},
+  {k:'tt',n:'Thư pháp & truyền thống'},
+  {k:'kt',n:'Biển báo & kỹ thuật'},
+  {k:'dc',n:'Trang trí & nội thất'},
+  {k:'tc',n:'Tường nghệ thuật thuần'}
+];
+const BG_DB_NAME='bannerStudioBgDB', BG_STORE_NAME='bgs', BG_MAX_DIM=1000;
+let bgLib=[], bgCat='be', bgBusy=false, bgDbProm=null;
+
+function openBgDB(){
+  if(bgDbProm)return bgDbProm;
+  bgDbProm=new Promise((res,rej)=>{
+    if(!window.indexedDB){rej(new Error('no-idb'));return}
+    const rq=indexedDB.open(BG_DB_NAME,1);
+    rq.onupgradeneeded=()=>{const db=rq.result;if(!db.objectStoreNames.contains(BG_STORE_NAME))db.createObjectStore(BG_STORE_NAME,{keyPath:'id'})};
+    rq.onsuccess=()=>res(rq.result);
+    rq.onerror=()=>rej(rq.error||new Error('idb-open'));
+  });
+  return bgDbProm;
+}
+async function idbGetAllBgs(){
+  const db=await openBgDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(BG_STORE_NAME,'readonly'), rq=tx.objectStore(BG_STORE_NAME).getAll();
+    rq.onsuccess=()=>res(Array.isArray(rq.result)?rq.result:[]);
+    rq.onerror=()=>rej(rq.error);
+  });
+}
+async function idbPutBg(item){
+  const db=await openBgDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(BG_STORE_NAME,'readwrite');
+    tx.objectStore(BG_STORE_NAME).put(item);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+async function idbDelBg(id){
+  const db=await openBgDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(BG_STORE_NAME,'readwrite');
+    tx.objectStore(BG_STORE_NAME).delete(id);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+async function loadBgLib(){
+  try{
+    const list=await idbGetAllBgs();
+    bgLib=list.sort((a,b)=>(a.updatedAt||'').localeCompare(b.updatedAt||''));
+    renderLeft();
+  }catch(e){}
+}
+function compressBgFile(f){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(f), im=new Image();
+    const clean=()=>URL.revokeObjectURL(url);
+    im.onerror=()=>{clean();rej(new Error('decode'))};
+    im.onload=()=>{
+      try{
+        const ow=im.naturalWidth, oh=im.naturalHeight;
+        const sc=Math.min(1,BG_MAX_DIM/Math.max(ow,oh));
+        const nw=Math.max(1,Math.round(ow*sc)), nh=Math.max(1,Math.round(oh*sc));
+        const cv=document.createElement('canvas');cv.width=nw;cv.height=nh;
+        const ctx=cv.getContext('2d');
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        ctx.drawImage(im,0,0,nw,nh);
+        let src=cv.toDataURL('image/webp',.88);
+        if(!src.startsWith('data:image/webp'))src=cv.toDataURL('image/jpeg',.88);
+        clean();res({src,nw,nh});
+      }catch(err){clean();rej(err)}
+    };
+    im.src=url;
+  });
+}
+async function addBgLibFiles(files,cat=bgCat){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  if(!imgs.length)return;
+  let added=0;
+  for(const f of imgs){
+    try{
+      const d=await compressBgFile(f);
+      const item={id:uid(),cat,name:f.name.replace(/\.[^.]+$/,''),src:d.src,nw:d.nw,nh:d.nh,updatedAt:new Date().toISOString()};
+      await idbPutBg(item);
+      bgLib.push(item);
+      added++;
+    }catch(e){}
+  }
+  if(added){renderLeft();toast(`Đã thêm ${added} ảnh nền vào nhóm ${cat.toUpperCase()}.`)}
+  else toast('Không thêm được ảnh nền nào.');
+}
+async function removeBgLibItem(id){
+  try{
+    await idbDelBg(id);
+    bgLib=bgLib.filter(x=>x.id!==id);
+    renderLeft();
+    toast('Đã xóa ảnh khỏi thư viện nền.');
+  }catch(e){toast('Không xóa được ảnh nền.')}
+}
+function applyBgLibItem(item){
+  if(!item||!item.src)return;
+  const ex=S.images.find(i=>i.isBg);
+  if(ex){
+    const newId=uid();
+    STORE.set(newId,{src:item.src,nw:item.nw,nh:item.nh,name:item.name});
+    ex.id=newId; ex.name=item.name; ex.bgLibId=item.id; ex.hide=false;
+    fitCanvas(ex);
+  }else{
+    const id=uid();
+    STORE.set(id,{src:item.src,nw:item.nw,nh:item.nh,name:item.name});
+    const it={id,name:item.name,bgLibId:item.id,x:0,y:0,w:1000,h:1000,lock:true,sh:{on:false,blur:9,off:8,op:55},over:false,hide:false,isBg:true};
+    S.images.unshift(it);
+    fitCanvas(it);
+  }
+  commit();renderAll();
+}
+function clearCanvasBg(){
+  const idx=S.images.findIndex(i=>i.isBg);
+  if(idx<0){toast('Canvas hiện chưa có ảnh nền.');return}
+  const gone=S.images[idx];
+  S.images.splice(idx,1);
+  if(sel&&sel.t==='img'&&sel.id===gone.id)sel=null;
+  commit();renderAll();toast('Đã bỏ ảnh nền (trở về nền màu trơn).');
+}
+const bgColUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CFG.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}/apps/${FB_CFG.app}/bgLib`;
+async function fetchRemoteBgDocs(auth){
+  const docs=[]; let pageToken='';
+  do{
+    const url=bgColUrl(auth.uid)+'?pageSize=100'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
+    const res=await fetch(url,{headers:{'Authorization':'Bearer '+auth.idToken}});
+    if(res.status===404)return[];
+    const j=await res.json();
+    if(!res.ok)throw new Error(j?.error?.message||'Không đọc được thư viện nền từ Firestore.');
+    if(Array.isArray(j.documents))docs.push(...j.documents);
+    pageToken=j.nextPageToken||'';
+  }while(pageToken);
+  return docs.map(d=>{
+    const f=d.fields||{}, id=d.name.split('/').pop();
+    return{id,cat:f.cat?.stringValue||'be',name:f.name?.stringValue||id,src:f.src?.stringValue||'',nw:+(f.nw?.integerValue||1000),nh:+(f.nh?.integerValue||1000),updatedAt:f.updatedAt?.stringValue||''};
+  }).filter(x=>x.src);
+}
+async function bgLibUploadCloud(){
+  if(bgBusy)return; bgBusy=true; renderLeft();
+  try{
+    const a=await ensureCloudToken();
+    const remote=await fetchRemoteBgDocs(a);
+    const remMap=new Map(remote.map(x=>[x.id,x])), locMap=new Map(bgLib.map(x=>[x.id,x]));
+    const toUp=bgLib.filter(x=>!remMap.has(x.id)||remMap.get(x.id).updatedAt!==x.updatedAt);
+    const toDel=remote.filter(x=>!locMap.has(x.id));
+    if(!toUp.length&&!toDel.length){toast('Thư viện nền trên Cloud đã khớp 100%.');return}
+    const items=[...toUp.map(x=>({k:'add',t:`[${x.cat.toUpperCase()}] ${x.name}`})),...toDel.map(x=>({k:'del',t:`[${x.cat.toUpperCase()}] ${x.name}`}))];
+    bgBusy=false; renderLeft();
+    const ok=await openConfirmModal('Tải thư viện nền lên Firebase?',`Firebase sẽ tải lên ${toUp.length} ảnh, xóa ${toDel.length} ảnh.`,[{head:'Chi tiết thay đổi trên Firebase',items}],'Đồng ý tải lên');
+    if(!ok)return;
+    bgBusy=true; renderLeft();
+    for(const it of toUp){
+      const body={fields:{cat:{stringValue:it.cat},name:{stringValue:it.name},src:{stringValue:it.src},nw:{integerValue:String(it.nw)},nh:{integerValue:String(it.nh)},updatedAt:{stringValue:it.updatedAt}}};
+      const res=await fetch(`${bgColUrl(a.uid)}/${encodeURIComponent(it.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+a.idToken},body:JSON.stringify(body)});
+      if(!res.ok)throw new Error('Lỗi khi tải lên ảnh nền: '+it.name);
+    }
+    for(const it of toDel){
+      const res=await fetch(`${bgColUrl(a.uid)}/${encodeURIComponent(it.id)}`,{method:'DELETE',headers:{'Authorization':'Bearer '+a.idToken}});
+      if(!res.ok&&res.status!==404)throw new Error('Lỗi khi xóa ảnh nền cũ trên Cloud.');
+    }
+    toast(`Đã đồng bộ lên Cloud (+${toUp.length}, −${toDel.length} ảnh nền).`);
+  }catch(e){toast(e.message||'Lỗi tải thư viện nền lên Cloud.')}
+  finally{bgBusy=false;renderLeft()}
+}
+async function bgLibDownloadCloud(){
+  if(bgBusy)return; bgBusy=true; renderLeft();
+  try{
+    const a=await ensureCloudToken();
+    const remote=await fetchRemoteBgDocs(a);
+    if(!remote.length){toast('Chưa có ảnh nền nào trên Cloud. Hãy bấm Tải lên trước.');return}
+    const locMap=new Map(bgLib.map(x=>[x.id,x]));
+    const toDown=remote.filter(x=>!locMap.has(x.id)||locMap.get(x.id).updatedAt!==x.updatedAt);
+    if(!toDown.length){toast('Thư viện nền trên máy đã đủ bản mới nhất từ Cloud.');return}
+    const items=toDown.map(x=>({k:'add',t:`[${x.cat.toUpperCase()}] ${x.name}`}));
+    bgBusy=false; renderLeft();
+    const ok=await openConfirmModal('Tải thư viện nền từ Firebase?',`Máy này sẽ tải thêm/cập nhật ${toDown.length} ảnh nền (giữ nguyên các ảnh hiện có).`,[{head:'Ảnh nền sẽ tải về máy',items}],'Đồng ý tải về');
+    if(!ok)return;
+    bgBusy=true; renderLeft();
+    for(const it of toDown){await idbPutBg(it)}
+    await loadBgLib();
+    toast(`Đã tải về ${toDown.length} ảnh nền từ Cloud.`);
+  }catch(e){toast(e.message||'Lỗi tải thư viện nền từ Cloud.')}
+  finally{bgBusy=false;renderLeft()}
+}
+
 /* ---------- panel TRÁI ---------- */
 let ltab='blocks';
 $('#ltabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t){ltab=t;renderLeft()}});
@@ -2046,10 +2262,35 @@ function logoTile(){
   const ed=h('button',{class:'subact',type:'button',title:'Chọn / đổi file logo',onclick:()=>pickLogo(null)},ico('edit'));
   return h('div',{class:'tile-wrap'},b,ed);
 }
+function bgLibSection(){
+  const curBg=S.images.find(i=>i.isBg), list=bgLib.filter(x=>x.cat===bgCat);
+  const hd=h('div',{class:'bgl-hd'},
+    h('h4',null,`Thư viện nền (${list.length})`),
+    h('div',{class:'acts'},
+      curBg?ibtn('x','Bỏ ảnh nền hiện tại',clearCanvasBg):null,
+      ibtn('upload',bgBusy?'Đang đồng bộ...':'Tải thư viện nền lên Cloud',bgLibUploadCloud),
+      ibtn('download',bgBusy?'Đang đồng bộ...':'Tải thư viện nền từ Cloud',bgLibDownloadCloud,'tip-l')));
+  const cats=h('div',{class:'bgcats'},...BG_CATS.map(c=>{
+    const cnt=bgLib.filter(x=>x.cat===c.k).length;
+    return h('button',{type:'button',class:'bgcat'+(bgCat===c.k?' on':''),title:`${c.n} (${cnt} ảnh)`,onclick:()=>{bgCat=c.k;renderLeft()}},c.k);
+  }));
+  const grid=h('div',{class:'bggrid'},
+    ...list.map(it=>h('div',{class:'bgitem'+(curBg&&curBg.bgLibId===it.id?' on':''),title:`Bấm đặt làm nền: ${it.name}`,onclick:()=>applyBgLibItem(it)},
+      h('img',{src:it.src,alt:it.name,loading:'lazy'}),
+      h('button',{type:'button',class:'bgdel',title:'Xóa khỏi thư viện',onclick:ev=>{ev.stopPropagation();removeBgLibItem(it.id)}},'×'))),
+    h('button',{type:'button',class:'bgadd',title:`Thêm ảnh nền vào nhóm ${bgCat.toUpperCase()} (hoặc kéo thả vào đây)`,onclick:()=>$('#fileBgLib').click()},ico('plus'),'Thêm'));
+  const drop=h('div',{class:'bgdrop',
+    ondragover:e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();e.stopPropagation();drop.classList.add('over')}},
+    ondragleave:e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('over')},
+    ondrop:e=>{e.preventDefault();e.stopPropagation();drop.classList.remove('over');if(e.dataTransfer.files.length)addBgLibFiles(e.dataTransfer.files,bgCat)}
+  },grid);
+  return h('div',{class:'sec'},hd,cats,drop,h('p',{class:'hint',style:'margin-top:6px'},'Bấm 1 chạm để đổi nền · Kéo thả ảnh vào lưới để lưu nhóm ',bgCat.toUpperCase(),'.'));
+}
 function leftBlocks(){return[
   sec('Chèn',h('div',{class:'tiles'},
     tile('image','Ảnh sản phẩm',()=>$('#fileImg').click()),
     tile('text','Chữ',()=>insertBlock('text'),'text'))),
+  bgLibSection(),
   sec('Badge decal (8 mẫu độc lập)',h('div',{class:'btiles'},...BADGE_STYLES.map(badgeTile)),
     h('p',{class:'hint',style:'margin-top:6px'},'Bấm đặt trong vùng an toàn hoặc kéo thả vào canvas.')),
   sec('Mẫu sẵn khác',h('div',{class:'tiles'},
@@ -2129,6 +2370,7 @@ $('#fileRep').addEventListener('change',e=>{const f=e.target.files[0];if(f&&repT
 function saveProject(){const used={};S.images.forEach(i=>{const st=STORE.get(i.id);if(st)used[i.id]=st});
   dl(new Blob([JSON.stringify({v:1,S,store:used})],{type:'application/json'}),fname()+'.json')}
 $('#fileCfg').addEventListener('change',e=>{const f=e.target.files[0];if(f)importSettings(f);e.target.value=''});
+$('#fileBgLib').addEventListener('change',e=>{if(e.target.files.length)addBgLibFiles(e.target.files,bgCat);e.target.value=''});
 $('#fileProj').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();
   fr.onerror=()=>toast('Không đọc được tập tin dự án.');
   fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||typeof o!=='object'||!o.S||typeof o.S!=='object')throw new Error('bad');
@@ -2196,7 +2438,7 @@ function renderAll(){renderCanvas();renderLeft();renderRight();
 /* ---------- khởi động ---------- */
 loadPrefs();
 (async()=>{try{await Promise.all([document.fonts.load('800 20px RCEmb','AaĐđ'),document.fonts.load('800 20px RCEmb','ẤỆƯỢ')])}catch(e){}
-  $('#appVer').textContent=APP_VER;
+  $('#appVer').textContent=APP_VER;loadBgLib();
   hist=[];hpos=-1;commit();renderAll();layoutStage();updateCloudDots();if(getCloudAuth())cloudCheck(true);
   document.fonts.addEventListener('loadingdone',()=>{renderBadges();renderTexts();updateSel()})})();
 window.__bs={APP_VER,get S(){return S},addImageFiles,replaceImageFile,insertBadge,switchBadgeStyle,saveBadgeDef,resetBadgeDef,getBadgeDefs,getPhotoZones,savePhotoZoneFromImg,resetPhotoZone,activeZoneBox,insertZone,fitItem,fitCanvas,toggleSafe,photoGuideBox,pruneStore,getTplStore,addTemplate,activateTemplate,overwriteTemplate,deleteTemplate,exportSettings,cloudCheck,diffDirection,mergeSettingsData,BADGE_STYLES,ZONE_COLORS,raster,svgString,STORE};
