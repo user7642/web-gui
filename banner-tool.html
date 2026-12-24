@@ -65,7 +65,7 @@ button{cursor:pointer}
 .field{display:grid;gap:5px;min-width:0}
 .field>label,.lbl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.03em;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
 .lbl .v{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
-input[type=text],input[type=number],select,textarea{width:100%;height:32px;border:1px solid var(--field);border-radius:var(--r);padding:0 8px;background:#fff;min-width:0}
+input[type=text],input[type=password],input[type=email],input[type=number],select,textarea{width:100%;height:32px;border:1px solid var(--field);border-radius:var(--r);padding:0 8px;background:#fff;min-width:0}
 textarea{height:auto;min-height:64px;padding:6px 8px;resize:vertical;line-height:1.4}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
@@ -145,6 +145,11 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 .tplrow .tnm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tplrow .tsub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tplrow .acts{display:flex}.tplrow .acts .ib{width:26px;height:26px}.tplrow .acts .ib .ic{width:15px;height:15px}
+
+/* ===== đồng bộ cloud ===== */
+.cloudhd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:#fafafa}
+.cloudhd .cmail{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cloudhd .btn.sm{height:26px;padding:0 8px;font-size:11.5px;flex:none}
 
 /* ===== danh sách lớp ===== */
 .lrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;height:40px;padding:0 4px 0 8px;border:1px solid transparent;border-radius:var(--r);cursor:pointer}
@@ -226,6 +231,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:24px}
 <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
 <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7.5v5M7.5 10h5"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-ah" viewBox="0 0 24 24"><path d="M12 3v18M6 7h12v4H6zM8 14h8v4H8z"/></symbol>
 <symbol id="i-av" viewBox="0 0 24 24"><path d="M3 12h18M7 6h4v12H7zM14 8h4v8h-4z"/></symbol>
@@ -460,11 +466,11 @@ const BADGE_STYLES=[
   {key:'split1', name:'Thanh đôi #1',  rows:1, tag:'1D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:31, gap:0,  ls1:0.7, ls2:0.6, rx:6, bg1:'#0F3A42', bg2:'#F2D27A', c1:'#FFFFFF', c2:'#0F3A42', bd:'#D6B46A', shadow:true}, pos:'aboveFloor'},
   {key:'slim2',  name:'Thanh mảnh #2', rows:1, tag:'1D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:30, gap:22, ls1:0.8, ls2:1.3, rx:4, bg1:'#FCFBF8', bg2:'#B89347', c1:'#1C2329', c2:'#8E1F24', bd:'#C4A974', shadow:true}, pos:'topCenter'},
   {key:'pill1',  name:'Viên thuốc #1', rows:1, tag:'1D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:35, s2:29, gap:16, ls1:0.6, ls2:0.6, rx:40,bg1:'#1B2430', bg2:'#F3D98B', c1:'#FFFFFF', c2:'#1B2430', bd:'#C9B27C', shadow:true}, pos:'topCenter'},
-  {key:'stack1', name:'Góc 2 tầng #1', rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:30, gap:18, ls1:0.7, ls2:1.5, rx:8, bg1:'#0C353D', bg2:'#D6B46A', c1:'#FFFFFF', c2:'#F5D67B', bd:'#D6B46A', shadow:true}, pos:'safeRight'},
-  {key:'card2',  name:'Góc thẻ kép #2',rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:35, s2:29, gap:14, ls1:0.6, ls2:1.6, rx:8, bg1:'#FFFFFF', bg2:'#142D4C', c1:'#152536', c2:'#F5DDA0', bd:'#CBD4E1', shadow:true}, pos:'safeRight'},
+  {key:'stack1', name:'Góc 2 tầng #1', rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:27, s2:22, gap:14, ls1:0.5, ls2:1.1, rx:8, bg1:'#0C353D', bg2:'#D6B46A', c1:'#FFFFFF', c2:'#F5D67B', bd:'#D6B46A', shadow:true}, pos:'cornerBR'},
+  {key:'card2',  name:'Góc thẻ kép #2',rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:27, s2:22, gap:12, ls1:0.5, ls2:1.2, rx:8, bg1:'#FFFFFF', bg2:'#142D4C', c1:'#152536', c2:'#F5DDA0', bd:'#CBD4E1', shadow:true}, pos:'cornerBR'},
   {key:'frame1', name:'Viền đôi #1',   rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:29, gap:16, ls1:0.8, ls2:1.7, rx:3, bg1:'#FAF6EE', bg2:'#B89347', c1:'#2B1F16', c2:'#8E1F24', bd:'#B89347', shadow:true}, pos:'safeRight'},
-  {key:'ribbon', name:'Ruy-băng góc',  rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:30, gap:15, ls1:0.7, ls2:1.4, rx:2, bg1:'#183A37', bg2:'#E5C375', c1:'#FFFFFF', c2:'#F2D891', bd:'#E5C375', shadow:true}, pos:'safeRight'},
-  {key:'vert1',  name:'Thẻ đứng #1',   rows:2, tag:'Đứng', def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:36, s2:29, gap:15, ls1:0.8, ls2:1.2, rx:8, bg1:'#7E1922', bg2:'#F3D78A', c1:'#FFFFFF', c2:'#611313', bd:'#DFBA69', shadow:true}, pos:'safeRight'}
+  {key:'ribbon', name:'Ruy-băng góc',  rows:2, tag:'2D',   def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:26, s2:21, gap:13, ls1:0.5, ls2:1.0, rx:2, bg1:'#183A37', bg2:'#E5C375', c1:'#FFFFFF', c2:'#F2D891', bd:'#E5C375', shadow:true}, pos:'cornerBR'},
+  {key:'vert1',  name:'Thẻ đứng #1',   rows:2, tag:'Đứng', def:{t1:'DECAL DÁN TƯỜNG', t2:'CÓ KEO SẴN', font:'rc', bold:true, s1:31, s2:23, gap:10, ls1:0.6, ls2:1.0, rx:10, bg1:'#7E1922', bg2:'#F3D78A', c1:'#FFFFFF', c2:'#5A1015', bd:'#DFBA69', shadow:true}, pos:'cornerBR'}
 ];
 const badgeMeta=k=>BADGE_STYLES.find(s=>s.key===(k==='dock'?'vert1':k))||BADGE_STYLES[0];
 
@@ -517,28 +523,28 @@ function badgeMetrics(it){
     return{w:r(w,1),h,padL,padR,mid,pillW:r(pillW,1),pillH:r(pillH,1),w1,w2};
   }
   if(k==='card2'){
-    const px=Math.max(24,s1*.72), h1=Math.round(s1*1.58), h2=it.t2?Math.round(s2*1.48+Math.max(0,(gap-14)*.5)):0;
+    const px=Math.max(16,s1*.62), h1=Math.round(s1*1.78), h2=it.t2?Math.round(s2*1.85+Math.max(0,(gap-12)*.5)):0;
     const w=Math.max(w1,w2)+px*2;
-    return{w:r(Math.max(w,260),1),h:h1+h2,h1,h2,w1,w2};
+    return{w:r(Math.max(w,210),1),h:h1+h2,h1,h2,w1,w2};
   }
   if(k==='ribbon'){
-    const slant=Math.round(Math.max(20,s1*.62)), barW=8, px=Math.max(22,s1*.68), py=Math.round(s1*.44);
-    const h=Math.round(py*2+s1*.86+(it.t2?gap+s2*.86:0));
+    const slant=Math.round(Math.max(16,s1*.58)), barW=7, px=Math.max(15,s1*.56), py=Math.round(s1*.52);
+    const h=Math.round(py*2+s1*.88+(it.t2?gap+s2*.88:0));
     const w=Math.max(w1,w2)+slant+px*2+barW;
-    return{w:r(Math.max(w,290),1),h,slant,barW,px,py,w1,w2};
+    return{w:r(Math.max(w,220),1),h,slant,barW,px,py,w1,w2};
   }
   if(k==='vert1'){
     const lines1=splitVertLines(it.t1);
-    const s1a=lines1.length>=2?r(s1*1.08,1):s1, s1b=s1;
+    const s1a=lines1.length>=2?r(s1*1.18,1):s1, s1b=lines1.length>=2?r(s1*.92,1):s1;
     const mw1=lines1.reduce((mx,ln,i)=>Math.max(mx,twBadge(ln,i===0?s1a:s1b,ls1,it.font,it.bold)),0);
-    const px=Math.max(22,s1*.68), subGap=Math.max(10,Math.round(gap*.78));
-    const topPad=Math.round(s1*.78), botPad=Math.round(s1*.56);
+    const px=Math.max(16,s1*.54), subGap=Math.max(8,Math.round(gap*.82));
+    const topPad=Math.round(s1*.72), botPad=Math.round(s1*.62);
     const text1H=lines1.reduce((acc,_,i)=>acc+(i?subGap:0)+(i===0?s1a:s1b)*.80,0);
-    const h1=Math.max(Math.round(topPad+text1H+botPad),Math.round(s1*3.75));
-    const h2=it.t2?Math.max(Math.round(s2*2.25+Math.max(0,gap-15)*.6),68):0;
+    const h1=Math.max(Math.round(topPad+text1H+botPad),Math.round(s1*3.95));
+    const h2=it.t2?Math.max(Math.round(s2*2.55+Math.max(0,gap-10)*.5),58):0;
     const rawW=Math.max(mw1,w2)+px*2;
-    const w=Math.max(188,rawW);
-    const h=Math.max(h1+h2,Math.round(w*1.20));
+    const w=Math.max(168,rawW);
+    const h=Math.max(h1+h2,Math.round(w*1.12));
     const h1Adj=h-h2;
     return{w:r(w,1),h,h1:h1Adj,h2,lines1,s1a,s1b,subGap,w1:mw1,w2};
   }
@@ -548,10 +554,10 @@ function badgeMetrics(it){
     const w=Math.max(w1,w2+48)+px*2;
     return{w:r(Math.max(w,280),1),h,px,py,w1,w2};
   }
-  const px=Math.max(26,s1*.76), py=Math.round(s1*.48);
-  const h=Math.round(py*2+s1*.86+(it.t2?gap+s2*.86:0));
+  const px=Math.max(18,s1*.64), py=Math.round(s1*.54);
+  const h=Math.round(py*2+s1*.88+(it.t2?gap+s2*.88:0));
   const w=Math.max(w1,w2)+px*2;
-  return{w:r(Math.max(w,270),1),h,px,py,w1,w2};
+  return{w:r(Math.max(w,210),1),h,px,py,w1,w2};
 }
 
 function badgeBox(it){const m=badgeMetrics(it);return{x:r(it.x-m.w/2,1),y:r(it.y,1),width:m.w,height:m.h,m}}
@@ -564,6 +570,7 @@ function badgePosPreset(it,mode){
   else if(mode==='safeLeft'){it.x=r(36+m.w/2,1);it.y=r(868-m.h,1)}
   else if(mode==='aboveFloor'){it.x=500;it.y=r(868-m.h,1)}
   else if(mode==='safeRight'){it.x=r(964-m.w/2,1);it.y=r(868-m.h,1)}
+  else if(mode==='cornerBR'){it.x=r(992-m.w/2,1);it.y=r(992-m.h,1)}
 }
 
 function applyBadgePalette(it,pal){
@@ -669,21 +676,20 @@ function renderBadges(){
       inner+=`<g clip-path="url(#${clId})">`;
       inner+=`<rect x="${x}" y="${y}" width="${w}" height="${m.h1}" fill="${bg1}"/>`;
       if(it.t2)inner+=`<rect x="${x}" y="${r(y+m.h1,1)}" width="${w}" height="${r(m.h2+1,1)}" fill="${bg2}"/>`;
-      inner+=`<rect x="${x}" y="${y}" width="${w}" height="6" fill="${bd}" opacity="0.9"/>`;
+      inner+=`<rect x="${x}" y="${y}" width="${w}" height="5" fill="${bd}" opacity="0.95"/>`;
       inner+=`</g>`;
-      inner+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${bd}" stroke-width="1.6" stroke-opacity="0.85"/>`;
-      inner+=`<rect x="${r(x+5,1)}" y="${r(y+10,1)}" width="${r(w-10,1)}" height="${r(m.h1-15,1)}" rx="${Math.max(0,r(rx-3,1))}" fill="none" stroke="${bd}" stroke-width="0.85" stroke-opacity="0.4"/>`;
+      inner+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${bd}" stroke-width="1.5" stroke-opacity="0.8"/>`;
       const blockH=lines.reduce((acc,_,i)=>acc+(i?m.subGap:0)+(i===0?m.s1a:m.s1b)*.80,0);
-      let curY=y+6+(m.h1-6-blockH)/2;
+      let curY=y+5+(m.h1-5-blockH)/2;
       lines.forEach((ln,i)=>{
         const sz=i===0?m.s1a:m.s1b;
-        const ls=i===0&&lines.length>=2?ls1+1.0:ls1;
+        const ls=i===0&&lines.length>=2?ls1+1.2:ls1;
         curY+=sz*.80;
         inner+=txt(ln,cx,curY,sz,c1,ls);
         curY+=m.subGap;
       });
       if(it.t2){
-        inner+=`<line x1="${r(x+14,1)}" y1="${r(y+m.h1,1)}" x2="${r(x+w-14,1)}" y2="${r(y+m.h1,1)}" stroke="${bd}" stroke-width="1.2" stroke-opacity="0.7"/>`;
+        inner+=`<polygon points="${r(cx,1)},${r(y+m.h1-4.5,1)} ${r(cx+5,1)},${r(y+m.h1,1)} ${r(cx,1)},${r(y+m.h1+4.5,1)} ${r(cx-5,1)},${r(y+m.h1,1)}" fill="${bg2}" stroke="${bg1}" stroke-width="1.5"/>`;
         inner+=txt(it.t2,cx,y+m.h1+m.h2/2+s2*.345,s2,c2,ls2);
       }
     }else{
@@ -1233,7 +1239,7 @@ function inspSel(){const it=selItem();
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'topRight');commit();renderAll()}},'Trên phải'),
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'safeLeft');commit();renderAll()}},'Dưới trái'),
         h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'aboveFloor');commit();renderAll()}},'Trên sàn'),
-        h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'safeRight');commit();renderAll()}},'Dưới phải'))));
+        h('button',{class:'btn sm ghost',type:'button',onclick:()=>{badgePosPreset(it,'cornerBR');commit();renderAll()}},'Góc phải đáy'))));
     const hasSavedDef=!!getBadgeDef(metaCur.key);
     const stSec=sec('Kiểu & phối màu',h('div',{class:'stack'},
       selF('Kiểu badge (giữ nguyên cỡ & vị trí)',BADGE_STYLES.map(s=>[s.key,`${s.name} (${s.tag})`]),()=>metaCur.key,v=>switchBadgeStyle(it,v),()=>renderAll()),
@@ -1369,12 +1375,25 @@ function deleteTemplate(id){
   saveTplStore(st); renderRight();
   toast(`Đã xóa Template “${gone.name}”.`);
 }
-function exportSettings(){
+function buildSettingsData(){
   let loupe=null, safeCfg=null;
   try{loupe=JSON.parse(localStorage.getItem('bannerStudio.loupe2')||'null')}catch(e){}
   try{safeCfg=JSON.parse(localStorage.getItem('bannerStudio.safeCfg1')||'null')}catch(e){}
-  const data={type:'bannerStudioSettings',v:1,badgeDefs:getBadgeDefs(),templates:getTplStore(),tplAuto:isTplAuto(),logo:getLogo(),loupe,safeCfg};
-  dl(new Blob([JSON.stringify(data)],{type:'application/json'}),'banner-studio-cai-dat.json');
+  return{type:'bannerStudioSettings',v:1,updatedAt:new Date().toISOString(),badgeDefs:getBadgeDefs(),templates:getTplStore(),tplAuto:isTplAuto(),logo:getLogo(),loupe,safeCfg};
+}
+function applySettingsData(o){
+  if(!o||o.type!=='bannerStudioSettings')throw new Error('bad');
+  if(o.badgeDefs&&typeof o.badgeDefs==='object'&&!Array.isArray(o.badgeDefs))localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(o.badgeDefs));
+  if(o.templates&&Array.isArray(o.templates.list))localStorage.setItem(TPLS_KEY,JSON.stringify({activeId:o.templates.activeId||o.templates.list[0]?.id||null,list:o.templates.list}));
+  if(typeof o.tplAuto==='boolean')setTplAuto(o.tplAuto);
+  if(o.logo&&o.logo.src){logoMem=o.logo;try{localStorage.setItem(LOGO_KEY,JSON.stringify(o.logo))}catch(e){}}
+  if(o.loupe&&typeof o.loupe==='object')localStorage.setItem('bannerStudio.loupe2',JSON.stringify(o.loupe));
+  if(o.safeCfg&&typeof o.safeCfg==='object')localStorage.setItem('bannerStudio.safeCfg1',JSON.stringify(o.safeCfg));
+  loadPrefs(); renderAll();
+  return{nb:Object.keys(getBadgeDefs()).length,nt:getTplStore().list.length};
+}
+function exportSettings(){
+  dl(new Blob([JSON.stringify(buildSettingsData())],{type:'application/json'}),'banner-studio-cai-dat.json');
   toast('Đã xuất file sao lưu cài đặt (.json).');
 }
 function importSettings(f){
@@ -1382,19 +1401,88 @@ function importSettings(f){
   const fr=new FileReader();
   fr.onerror=()=>toast('Không đọc được tập tin cài đặt.');
   fr.onload=()=>{try{
-    const o=JSON.parse(fr.result);
-    if(!o||o.type!=='bannerStudioSettings')throw new Error('bad');
-    if(o.badgeDefs&&typeof o.badgeDefs==='object'&&!Array.isArray(o.badgeDefs))localStorage.setItem(BADGE_DEF_KEY,JSON.stringify(o.badgeDefs));
-    if(o.templates&&Array.isArray(o.templates.list))localStorage.setItem(TPLS_KEY,JSON.stringify({activeId:o.templates.activeId||o.templates.list[0]?.id||null,list:o.templates.list}));
-    if(typeof o.tplAuto==='boolean')setTplAuto(o.tplAuto);
-    if(o.logo&&o.logo.src){logoMem=o.logo;try{localStorage.setItem(LOGO_KEY,JSON.stringify(o.logo))}catch(e){}}
-    if(o.loupe&&typeof o.loupe==='object')localStorage.setItem('bannerStudio.loupe2',JSON.stringify(o.loupe));
-    if(o.safeCfg&&typeof o.safeCfg==='object')localStorage.setItem('bannerStudio.safeCfg1',JSON.stringify(o.safeCfg));
-    loadPrefs(); renderAll();
-    const nb=Object.keys(getBadgeDefs()).length, nt=getTplStore().list.length;
+    const {nb,nt}=applySettingsData(JSON.parse(fr.result));
     toast(`Đã nạp cài đặt (${nb} chuẩn badge, ${nt} Template).`);
   }catch(err){toast('Tập tin cài đặt không hợp lệ.')}};
   fr.readAsText(f);
+}
+
+/* ---------- Đồng bộ Cloud thủ công (Firebase REST · tvd-hub / banner-studio) ---------- */
+const FB_CFG={apiKey:'AIzaSyBxdw7RQ4ARfWBMNwT-CXce9fDHg9b_fX0',projectId:'tvd-hub',app:'banner-studio'};
+const CLOUD_AUTH_KEY='bannerStudio.cloudAuth1', CLOUD_MAIL_KEY='bannerStudio.cloudMail1';
+let cloudBusy=false, cloudNote='';
+const getCloudAuth=()=>{try{const o=JSON.parse(localStorage.getItem(CLOUD_AUTH_KEY)||'null');return(o&&o.uid&&o.refreshToken)?o:null}catch(e){return null}};
+const saveCloudAuth=o=>{try{if(o)localStorage.setItem(CLOUD_AUTH_KEY,JSON.stringify(o));else localStorage.removeItem(CLOUD_AUTH_KEY)}catch(e){}};
+const getCloudMail=()=>{try{return localStorage.getItem(CLOUD_MAIL_KEY)||''}catch(e){return''}};
+const fmtTime=iso=>{if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return`${p(d.getHours())}:${p(d.getMinutes())} · ${p(d.getDate())}/${p(d.getMonth()+1)}`};
+function fbErrMsg(code){
+  const m={INVALID_LOGIN_CREDENTIALS:'Sai email hoặc mật khẩu.',EMAIL_NOT_FOUND:'Không tìm thấy tài khoản email này.',INVALID_PASSWORD:'Mật khẩu không đúng.',INVALID_EMAIL:'Email không đúng định dạng.',TOO_MANY_ATTEMPTS_TRY_LATER:'Thử sai quá nhiều lần, vui lòng đợi vài phút.',USER_DISABLED:'Tài khoản đã bị khóa.'};
+  return m[code]||(code?`Lỗi Firebase: ${code}`:'Không kết nối được máy chủ Firebase.');
+}
+async function cloudLogin(email,password){
+  const em=String(email||'').trim(), pw=String(password||'');
+  if(!em||!pw){toast('Hãy nhập đầy đủ Email và Mật khẩu.');return}
+  if(cloudBusy)return; cloudBusy=true; renderRight();
+  try{
+    const res=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB_CFG.apiKey}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})});
+    const j=await res.json();
+    if(!res.ok)throw new Error(fbErrMsg(j?.error?.message));
+    const auth={uid:j.localId,email:j.email||em,idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000-60000};
+    saveCloudAuth(auth);
+    try{localStorage.setItem(CLOUD_MAIL_KEY,auth.email)}catch(e){}
+    cloudNote='Đã đăng nhập · Sẵn sàng tải lên hoặc tải xuống.';
+    toast(`Đã đăng nhập Cloud (${auth.email}).`);
+  }catch(e){toast(e.message||'Không đăng nhập được.')}
+  finally{cloudBusy=false;renderRight()}
+}
+function cloudLogout(){
+  saveCloudAuth(null); cloudNote=''; renderRight(); toast('Đã đăng xuất Cloud.');
+}
+async function ensureCloudToken(){
+  const a=getCloudAuth(); if(!a)throw new Error('Bạn chưa đăng nhập Cloud.');
+  if(a.idToken&&a.exp&&Date.now()<a.exp)return a;
+  const res=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB_CFG.apiKey}`,{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)});
+  const j=await res.json();
+  if(!res.ok){saveCloudAuth(null);throw new Error('Phiên đăng nhập hết hạn, hãy đăng nhập lại.')}
+  const na={uid:j.user_id||a.uid,email:a.email,idToken:j.id_token,refreshToken:j.refresh_token||a.refreshToken,exp:Date.now()+(+j.expires_in||3600)*1000-60000};
+  saveCloudAuth(na); return na;
+}
+const cloudDocUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CFG.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}/apps/${FB_CFG.app}`;
+async function cloudUpload(){
+  if(cloudBusy)return; cloudBusy=true; renderRight();
+  try{
+    const a=await ensureCloudToken();
+    const data=buildSettingsData(), payload=JSON.stringify(data);
+    if(payload.length>900000)throw new Error('Dữ liệu cài đặt (có thể do Logo quá lớn) vượt ngưỡng 900 KB của Firestore.');
+    const body={fields:{payload:{stringValue:payload},updatedAt:{stringValue:data.updatedAt},app:{stringValue:FB_CFG.app}}};
+    const res=await fetch(cloudDocUrl(a.uid),{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+a.idToken},body:JSON.stringify(body)});
+    const j=await res.json();
+    if(!res.ok)throw new Error(j?.error?.message||'Không tải lên được Firestore (kiểm tra Rules).');
+    cloudNote=`Đã tải lên lúc ${fmtTime(data.updatedAt)}.`;
+    const nb=Object.keys(data.badgeDefs||{}).length, nt=(data.templates?.list||[]).length;
+    toast(`Đã tải lên Cloud (${nb} chuẩn badge, ${nt} Template).`);
+  }catch(e){toast(e.message||'Lỗi tải lên Cloud.')}
+  finally{cloudBusy=false;renderRight()}
+}
+async function cloudDownload(){
+  if(cloudBusy)return; cloudBusy=true; renderRight();
+  try{
+    const a=await ensureCloudToken();
+    const res=await fetch(cloudDocUrl(a.uid),{headers:{'Authorization':'Bearer '+a.idToken}});
+    if(res.status===404)throw new Error('Chưa có dữ liệu banner-studio trên Cloud. Hãy bấm Tải lên trước.');
+    const j=await res.json();
+    if(!res.ok)throw new Error(j?.error?.message||'Không tải xuống được từ Firestore.');
+    const raw=j?.fields?.payload?.stringValue;
+    if(!raw)throw new Error('Dữ liệu trên Cloud bị trống hoặc không hợp lệ.');
+    const parsed=JSON.parse(raw);
+    const {nb,nt}=applySettingsData(parsed);
+    cloudNote=`Đã tải xuống bản ${fmtTime(parsed.updatedAt||j?.fields?.updatedAt?.stringValue)||'mới nhất'}.`;
+    toast(`Đã đồng bộ từ Cloud (${nb} chuẩn badge, ${nt} Template).`);
+  }catch(e){toast(e.message||'Lỗi tải xuống Cloud.')}
+  finally{cloudBusy=false;renderRight()}
 }
 
 function inspDoc(){
@@ -1422,7 +1510,30 @@ function inspDoc(){
     h('div',{class:'btnrow'},h('button',{class:'btn sm ghost',onclick:saveProject},ico('save'),'Lưu dự án'),h('button',{class:'btn sm ghost',onclick:()=>$('#fileProj').click()},ico('folder'),'Mở dự án')),
     h('div',{class:'btnrow'},h('button',{class:'btn sm ghost',onclick:exportSettings},ico('download'),'Sao lưu cài đặt'),h('button',{class:'btn sm ghost',onclick:()=>$('#fileCfg').click()},ico('folder'),'Nạp cài đặt')),
     h('p',{class:'hint'},'Template, chuẩn riêng từng Badge, Logo và Kính lúp tự lưu trong trình duyệt. Dùng “Sao lưu cài đặt” để cất dự phòng khi đổi máy hoặc xóa dữ liệu trình duyệt.')));
-  return[o,tf,pj]}
+  const ca=getCloudAuth();
+  let clBody;
+  if(ca){
+    clBody=h('div',{class:'stack'},
+      h('div',{class:'cloudhd'},
+        h('span',{class:'cmail',title:ca.email},ca.email),
+        h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,onclick:cloudLogout},'Đăng xuất')),
+      h('div',{class:'btnrow'},
+        h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,title:'Đẩy toàn bộ Template, chuẩn Badge, Logo lên Firebase',onclick:cloudUpload},ico('upload'),cloudBusy?'Đang chạy...':'Tải lên'),
+        h('button',{class:'btn sm ghost',type:'button',disabled:cloudBusy,title:'Kéo dữ liệu đã lưu từ Firebase về trình duyệt này',onclick:cloudDownload},ico('download'),cloudBusy?'Đang chạy...':'Tải xuống')),
+      h('p',{class:'hint'},cloudNote||'Đồng bộ thủ công lên tvd-hub / banner-studio (Template, 8 chuẩn Badge, Logo, Kính lúp).'));
+  }else{
+    const emI=h('input',{type:'email',value:getCloudMail(),placeholder:'Email tài khoản Firebase',autocomplete:'username',spellcheck:'false'});
+    const pwI=h('input',{type:'password',placeholder:'Mật khẩu',autocomplete:'current-password'});
+    const go=()=>cloudLogin(emI.value,pwI.value);
+    pwI.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+    clBody=h('div',{class:'stack'},
+      F('Email',emI),
+      F('Mật khẩu',pwI),
+      h('button',{class:'btn sm primary full',type:'button',disabled:cloudBusy,onclick:go},cloudBusy?'Đang đăng nhập...':'Đăng nhập Cloud'),
+      h('p',{class:'hint'},'Đã nhúng sẵn cấu hình tvd-hub. Chỉ cần nhập Email & Mật khẩu để tải lên/tải xuống thủ công.'));
+  }
+  const cl=sec('Đồng bộ Cloud (tvd-hub)',clBody);
+  return[o,tf,pj,cl]}
 
 /* ---------- panel TRÁI ---------- */
 let ltab='blocks';
